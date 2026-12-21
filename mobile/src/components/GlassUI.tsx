@@ -16,45 +16,38 @@ import { BlurView } from 'expo-blur';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
 import { AppointmentStatus } from '../api/types';
-import { getAvatarGradient, getInitials } from '../theme/tokens';
+import { FONT, getAvatarGradient, getInitials } from '../theme/tokens';
 
 export function CoastalCanvas({ children }: { children: React.ReactNode }) {
   const { palette } = useTheme();
   return (
-    <View style={styles.canvasRoot}>
+    <View style={[styles.canvasRoot, { backgroundColor: palette.bg }]}>
       <LinearGradient
-        colors={palette.canvasGradient}
-        start={{ x: 0.1, y: 0 }}
-        end={{ x: 0.9, y: 1 }}
+        colors={palette.bgGradient}
+        start={{ x: 0.2, y: 0 }}
+        end={{ x: 0.8, y: 1 }}
         style={StyleSheet.absoluteFill}
       />
-      {/* Ambient Coastal Glass Light Orbs */}
+      {/* Restrained atmospheric light refraction (no loud pastel blobs) */}
       <View
         pointerEvents="none"
         style={[
-          styles.orb,
-          { width: 290, height: 290, top: -90, right: -100, backgroundColor: palette.orbSky },
+          styles.atmosphere,
+          { width: 340, height: 240, top: -110, right: -80, backgroundColor: palette.atmosphereTop },
         ]}
       />
       <View
         pointerEvents="none"
         style={[
-          styles.orb,
-          { width: 260, height: 260, top: 240, left: -140, backgroundColor: palette.orbLilac },
+          styles.atmosphere,
+          { width: 260, height: 220, top: 260, left: -140, backgroundColor: palette.atmosphereMid },
         ]}
       />
       <View
         pointerEvents="none"
         style={[
-          styles.orb,
-          { width: 240, height: 240, bottom: -70, right: -80, backgroundColor: palette.orbPeach },
-        ]}
-      />
-      <View
-        pointerEvents="none"
-        style={[
-          styles.orb,
-          { width: 210, height: 210, top: 110, right: -120, backgroundColor: palette.orbCobalt },
+          styles.atmosphere,
+          { width: 260, height: 200, bottom: -90, right: -70, backgroundColor: palette.atmosphereBottom },
         ]}
       />
       {children}
@@ -65,18 +58,26 @@ export function CoastalCanvas({ children }: { children: React.ReactNode }) {
 export function GlassCard({
   children,
   style,
+  innerStyle,
   strong = false,
-  intensity = 34,
+  intensity = 36,
 }: {
   children: React.ReactNode;
   style?: StyleProp<ViewStyle>;
+  innerStyle?: StyleProp<ViewStyle>;
   strong?: boolean;
   intensity?: number;
 }) {
   const { palette, isDark } = useTheme();
   const webGlass =
     Platform.OS === 'web'
-      ? ({ backdropFilter: 'blur(24px) saturate(170%)', WebkitBackdropFilter: 'blur(24px) saturate(170%)' } as any)
+      ? ({
+          backdropFilter: 'blur(26px) saturate(160%)',
+          WebkitBackdropFilter: 'blur(26px) saturate(160%)',
+          boxShadow: isDark
+            ? '0 16px 36px -14px rgba(0,0,0,0.65), inset 0 1px 0 rgba(255,255,255,0.16)'
+            : '0 8px 24px -10px rgba(15,23,54,0.09), 0 1px 2px rgba(15,23,54,0.04), inset 0 1px 0 rgba(255,255,255,0.95)',
+        } as any)
       : null;
 
   return (
@@ -84,9 +85,9 @@ export function GlassCard({
       style={[
         styles.glassOuter,
         {
-          borderColor: palette.glassBorder,
-          backgroundColor: strong ? palette.glassStrongBg : palette.glassBg,
-          shadowColor: isDark ? '#000000' : '#1F388C',
+          borderColor: palette.surfaceBorder,
+          backgroundColor: strong ? palette.surfaceElevated : palette.surface,
+          shadowColor: isDark ? '#000000' : '#0F1736',
         },
         webGlass,
         style,
@@ -99,7 +100,7 @@ export function GlassCard({
           style={StyleSheet.absoluteFill}
         />
       )}
-      <View style={styles.glassInner}>{children}</View>
+      <View style={[styles.glassInner, innerStyle]}>{children}</View>
     </View>
   );
 }
@@ -113,11 +114,12 @@ export function HeroGlassCard({
 }) {
   return (
     <LinearGradient
-      colors={['#4E78FF', '#2F5BFF', '#7A6BFF']}
+      colors={['#172A6E', '#1E46D8', '#14245C']}
       start={{ x: 0, y: 0 }}
       end={{ x: 1, y: 1 }}
       style={[styles.heroCard, style]}
     >
+      <View pointerEvents="none" style={styles.heroRim} />
       <View pointerEvents="none" style={styles.heroGlow} />
       {children}
     </LinearGradient>
@@ -141,7 +143,7 @@ export function PrimaryButton({
   icon?: keyof typeof Ionicons.glyphMap;
   style?: StyleProp<ViewStyle>;
 }) {
-  const { palette } = useTheme();
+  const { palette, isDark } = useTheme();
 
   if (variant === 'glass' || variant === 'decline') {
     return (
@@ -151,29 +153,34 @@ export function PrimaryButton({
         style={({ pressed }) => [
           styles.btnBase,
           {
-            backgroundColor: palette.glassStrongBg,
+            backgroundColor: palette.surfaceElevated,
             borderWidth: 1,
-            borderColor: variant === 'decline' ? 'rgba(229, 72, 77, 0.35)' : palette.glassBorder,
-            opacity: disabled ? 0.5 : pressed ? 0.86 : 1,
+            borderColor:
+              variant === 'decline'
+                ? isDark
+                  ? 'rgba(248, 113, 113, 0.30)'
+                  : 'rgba(200, 50, 56, 0.24)'
+                : palette.surfaceBorder,
+            opacity: disabled ? 0.5 : pressed ? 0.85 : 1,
           },
           style,
         ]}
       >
         {loading ? (
-          <ActivityIndicator color={variant === 'decline' ? '#E5484D' : palette.ink} />
+          <ActivityIndicator color={variant === 'decline' ? palette.status.DECLINED.text : palette.ink} />
         ) : (
           <View style={styles.btnContent}>
             {icon && (
               <Ionicons
                 name={icon}
-                size={18}
-                color={variant === 'decline' ? '#E5484D' : palette.ink}
+                size={17}
+                color={variant === 'decline' ? palette.status.DECLINED.text : palette.ink}
               />
             )}
             <Text
               style={[
                 styles.btnLabel,
-                { color: variant === 'decline' ? '#E5484D' : palette.ink },
+                { color: variant === 'decline' ? palette.status.DECLINED.text : palette.ink },
               ]}
             >
               {label}
@@ -185,13 +192,13 @@ export function PrimaryButton({
   }
 
   const gradColors: [string, string] =
-    variant === 'approve' ? ['#2FD39C', '#0E9F6E'] : ['#4E78FF', '#2F5BFF'];
+    variant === 'approve' ? ['#15A874', '#0D855B'] : ['#2B5CFF', '#1842D6'];
 
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled || loading}
-      style={({ pressed }) => [{ opacity: disabled ? 0.5 : pressed ? 0.9 : 1 }, style]}
+      style={({ pressed }) => [{ opacity: disabled ? 0.45 : pressed ? 0.9 : 1 }, style]}
     >
       <LinearGradient
         colors={gradColors}
@@ -203,7 +210,7 @@ export function PrimaryButton({
           <ActivityIndicator color="#FFFFFF" />
         ) : (
           <View style={styles.btnContent}>
-            {icon && <Ionicons name={icon} size={18} color="#FFFFFF" />}
+            {icon && <Ionicons name={icon} size={17} color="#FFFFFF" />}
             <Text style={[styles.btnLabel, { color: '#FFFFFF' }]}>{label}</Text>
           </View>
         )}
@@ -212,15 +219,33 @@ export function PrimaryButton({
   );
 }
 
-export function StatusPill({ status }: { status: AppointmentStatus }) {
+export function StatusPill({
+  status,
+  onDark = false,
+}: {
+  status: AppointmentStatus;
+  onDark?: boolean;
+}) {
   const { palette } = useTheme();
   const colors = palette.status[status];
   const label = status.charAt(0) + status.slice(1).toLowerCase();
 
   return (
-    <View style={[styles.pill, { backgroundColor: colors.bg }]}>
-      <View style={[styles.pillDot, { backgroundColor: colors.text }]} />
-      <Text style={[styles.pillText, { color: colors.text }]}>{label}</Text>
+    <View style={styles.statusInline}>
+      <View
+        style={[
+          styles.statusDot,
+          { backgroundColor: onDark ? '#6EE7B7' : colors.dot },
+        ]}
+      />
+      <Text
+        style={[
+          styles.statusText,
+          { color: onDark ? 'rgba(255,255,255,0.92)' : colors.text },
+        ]}
+      >
+        {label}
+      </Text>
     </View>
   );
 }
@@ -229,10 +254,12 @@ export function AvatarBadge({
   name,
   size = 44,
   round = false,
+  ring = false,
 }: {
   name: string;
   size?: number;
   round?: boolean;
+  ring?: boolean;
 }) {
   const colors = getAvatarGradient(name);
   const initials = getInitials(name);
@@ -246,7 +273,9 @@ export function AvatarBadge({
         {
           width: size,
           height: size,
-          borderRadius: round ? size / 2 : Math.round(size * 0.34),
+          borderRadius: round ? size / 2 : Math.round(size * 0.30),
+          borderWidth: ring ? 1.5 : 0,
+          borderColor: ring ? 'rgba(255,255,255,0.45)' : 'transparent',
         },
       ]}
     >
@@ -275,12 +304,12 @@ export function GlassInput({
         styles.inputWrap,
         {
           backgroundColor: palette.inputBg,
-          borderColor: focused ? palette.inputFocusBorder : palette.glassBorder,
+          borderColor: focused ? palette.inputFocusBorder : palette.surfaceBorder,
         },
         style,
       ]}
     >
-      {icon && <Ionicons name={icon} size={19} color={focused ? palette.cobalt : palette.muted} />}
+      {icon && <Ionicons name={icon} size={18} color={focused ? palette.accent : palette.muted} />}
       <TextInput
         placeholderTextColor={palette.muted}
         onFocus={(e) => {
@@ -296,7 +325,7 @@ export function GlassInput({
       />
       {rightIcon && (
         <Pressable onPress={onRightPress} hitSlop={8}>
-          <Ionicons name={rightIcon} size={19} color={palette.muted} />
+          <Ionicons name={rightIcon} size={18} color={palette.muted} />
         </Pressable>
       )}
     </View>
@@ -306,21 +335,25 @@ export function GlassInput({
 export function SectionHeader({
   title,
   actionLabel,
+  rightText,
   onAction,
 }: {
   title: string;
   actionLabel?: string;
+  rightText?: string;
   onAction?: () => void;
 }) {
   const { palette } = useTheme();
   return (
     <View style={styles.sectionHeader}>
       <Text style={[styles.sectionTitle, { color: palette.ink }]}>{title}</Text>
-      {actionLabel && onAction && (
+      {actionLabel && onAction ? (
         <Pressable onPress={onAction} hitSlop={8}>
-          <Text style={[styles.sectionAction, { color: palette.cobalt }]}>{actionLabel}</Text>
+          <Text style={[styles.sectionAction, { color: palette.accent }]}>{actionLabel}</Text>
         </Pressable>
-      )}
+      ) : rightText ? (
+        <Text style={[styles.sectionRight, { color: palette.muted }]}>{rightText}</Text>
+      ) : null}
     </View>
   );
 }
@@ -328,11 +361,11 @@ export function SectionHeader({
 export function IconGlassButton({
   icon,
   onPress,
-  badgeCount = 0,
+  badgeDot = false,
 }: {
   icon: keyof typeof Ionicons.glyphMap;
   onPress: () => void;
-  badgeCount?: number;
+  badgeDot?: boolean;
 }) {
   const { palette } = useTheme();
   return (
@@ -341,18 +374,14 @@ export function IconGlassButton({
       style={({ pressed }) => [
         styles.iconBtn,
         {
-          backgroundColor: palette.glassStrongBg,
-          borderColor: palette.glassBorder,
-          opacity: pressed ? 0.8 : 1,
+          backgroundColor: palette.surfaceElevated,
+          borderColor: palette.surfaceBorder,
+          opacity: pressed ? 0.78 : 1,
         },
       ]}
     >
-      <Ionicons name={icon} size={20} color={palette.ink} />
-      {badgeCount > 0 && (
-        <View style={styles.badge}>
-          <Text style={styles.badgeText}>{badgeCount > 9 ? '9+' : badgeCount}</Text>
-        </View>
-      )}
+      <Ionicons name={icon} size={19} color={palette.ink} />
+      {badgeDot && <View style={styles.badgeDot} />}
     </Pressable>
   );
 }
@@ -362,56 +391,64 @@ const styles = StyleSheet.create({
     flex: 1,
     overflow: 'hidden',
   },
-  orb: {
+  atmosphere: {
     position: 'absolute',
     borderRadius: 999,
-    ...(Platform.OS === 'web' ? ({ filter: 'blur(52px)' } as any) : { opacity: 0.72 }),
+    ...(Platform.OS === 'web' ? ({ filter: 'blur(72px)' } as any) : { opacity: 0.65 }),
   },
   glassOuter: {
-    borderRadius: 24,
+    borderRadius: 22,
     borderWidth: 1,
     overflow: 'hidden',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.14,
-    shadowRadius: 22,
-    elevation: 5,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.10,
+    shadowRadius: 20,
+    elevation: 4,
   },
   glassInner: {
     padding: 16,
   },
   heroCard: {
-    borderRadius: 28,
-    padding: 18,
+    borderRadius: 26,
+    padding: 20,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.34)',
-    shadowColor: '#2F5BFF',
-    shadowOffset: { width: 0, height: 14 },
-    shadowOpacity: 0.35,
-    shadowRadius: 26,
-    elevation: 8,
+    borderColor: 'rgba(255, 255, 255, 0.22)',
+    shadowColor: '#12297A',
+    shadowOffset: { width: 0, height: 18 },
+    shadowOpacity: 0.34,
+    shadowRadius: 28,
+    elevation: 10,
+  },
+  heroRim: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 1,
+    backgroundColor: 'rgba(255, 255, 255, 0.35)',
   },
   heroGlow: {
     position: 'absolute',
-    width: 190,
-    height: 190,
-    borderRadius: 95,
-    backgroundColor: 'rgba(255, 255, 255, 0.16)',
-    top: -75,
-    right: -55,
+    width: 220,
+    height: 220,
+    borderRadius: 110,
+    backgroundColor: 'rgba(124, 176, 255, 0.22)',
+    top: -95,
+    right: -70,
   },
   btnBase: {
-    height: 52,
-    borderRadius: 18,
+    height: 50,
+    borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 18,
   },
   btnPrimaryShadow: {
-    shadowColor: '#2F5BFF',
+    shadowColor: '#1E50FF',
     shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.35,
-    shadowRadius: 18,
+    shadowOpacity: 0.30,
+    shadowRadius: 16,
     elevation: 6,
   },
   btnContent: {
@@ -420,26 +457,24 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   btnLabel: {
-    fontSize: 15.5,
+    fontFamily: FONT.sans,
+    fontSize: 15,
     fontWeight: '600',
     letterSpacing: -0.2,
   },
-  pill: {
+  statusInline: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    height: 24,
-    paddingHorizontal: 10,
-    borderRadius: 99,
-    alignSelf: 'flex-start',
   },
-  pillDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
+  statusDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
   },
-  pillText: {
-    fontSize: 12,
+  statusText: {
+    fontFamily: FONT.sans,
+    fontSize: 12.5,
     fontWeight: '600',
   },
   avatar: {
@@ -447,26 +482,28 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   avatarText: {
+    fontFamily: FONT.sans,
     color: '#FFFFFF',
-    fontWeight: '700',
-    letterSpacing: 0.3,
+    fontWeight: '600',
+    letterSpacing: 0.2,
   },
   inputWrap: {
-    minHeight: 54,
-    borderRadius: 18,
+    minHeight: 50,
+    borderRadius: 15,
     borderWidth: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 15,
-    gap: 11,
+    paddingHorizontal: 14,
+    gap: 10,
   },
   inputField: {
+    fontFamily: FONT.sans,
     flex: 1,
     fontSize: 15,
-    paddingVertical: 12,
+    paddingVertical: 11,
   },
   inputMulti: {
-    minHeight: 96,
+    minHeight: 88,
     textAlignVertical: 'top',
   },
   sectionHeader: {
@@ -477,37 +514,35 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   sectionTitle: {
-    fontSize: 17,
-    fontWeight: '700',
-    letterSpacing: -0.3,
+    fontFamily: FONT.sans,
+    fontSize: 15.5,
+    fontWeight: '600',
+    letterSpacing: -0.2,
   },
   sectionAction: {
+    fontFamily: FONT.sans,
     fontSize: 13.5,
     fontWeight: '600',
   },
+  sectionRight: {
+    fontFamily: FONT.sans,
+    fontSize: 13,
+  },
   iconBtn: {
-    width: 42,
-    height: 42,
-    borderRadius: 14,
+    width: 40,
+    height: 40,
+    borderRadius: 13,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  badge: {
+  badgeDot: {
     position: 'absolute',
-    top: -4,
-    right: -4,
-    minWidth: 18,
-    height: 18,
-    borderRadius: 9,
-    backgroundColor: '#E5484D',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 4,
-  },
-  badgeText: {
-    color: '#FFFFFF',
-    fontSize: 10,
-    fontWeight: '700',
+    top: 9,
+    right: 9,
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: '#EF4444',
   },
 });

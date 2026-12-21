@@ -1,12 +1,12 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { CoastalPalette, DARK_PALETTE, LIGHT_PALETTE, ThemeMode } from './tokens';
+import { DARK_PALETTE, LIGHT_PALETTE, LiquidGlassPalette, ThemeMode } from './tokens';
 
 const THEME_STORAGE_KEY = 'campusbook_theme_mode';
 
 interface ThemeContextValue {
   mode: ThemeMode;
-  palette: CoastalPalette;
+  palette: LiquidGlassPalette;
   isDark: boolean;
   toggleTheme: () => void;
   setMode: (mode: ThemeMode) => void;

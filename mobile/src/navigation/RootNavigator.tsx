@@ -8,6 +8,7 @@ import { BlurView } from 'expo-blur';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../theme/ThemeContext';
+import { FONT } from '../theme/tokens';
 import { CoastalCanvas } from '../components/GlassUI';
 import { OnboardingScreen } from '../screens/auth/OnboardingScreen';
 import { LoginScreen } from '../screens/auth/LoginScreen';
@@ -43,7 +44,13 @@ function FloatingGlassTabBar({
   const { palette, isDark } = useTheme();
   const webGlass =
     Platform.OS === 'web'
-      ? ({ backdropFilter: 'blur(24px) saturate(170%)', WebkitBackdropFilter: 'blur(24px) saturate(170%)' } as any)
+      ? ({
+          backdropFilter: 'blur(26px) saturate(165%)',
+          WebkitBackdropFilter: 'blur(26px) saturate(165%)',
+          boxShadow: isDark
+            ? '0 18px 40px -12px rgba(0,0,0,0.75), inset 0 1px 0 rgba(255,255,255,0.18)'
+            : '0 12px 32px -10px rgba(15,23,54,0.16), inset 0 1px 0 rgba(255,255,255,0.95)',
+        } as any)
       : null;
 
   return (
@@ -52,16 +59,16 @@ function FloatingGlassTabBar({
         style={[
           styles.tabBarOuter,
           {
-            backgroundColor: palette.tabBarBg,
-            borderColor: palette.glassBorder,
-            shadowColor: isDark ? '#000000' : '#1F388C',
+            backgroundColor: palette.dockBg,
+            borderColor: palette.surfaceBorder,
+            shadowColor: isDark ? '#000000' : '#0F1736',
           },
           webGlass,
         ]}
       >
         {Platform.OS !== 'web' && (
           <BlurView
-            intensity={40}
+            intensity={44}
             tint={isDark ? 'dark' : 'light'}
             style={[StyleSheet.absoluteFill, { borderRadius: 34, overflow: 'hidden' }]}
           />
@@ -91,7 +98,7 @@ function FloatingGlassTabBar({
               return (
                 <Pressable key={route.key} onPress={onPress} style={styles.centerWrap}>
                   <LinearGradient
-                    colors={['#5B82FF', '#2F5BFF']}
+                    colors={['#2B5CFF', '#1842D6']}
                     start={{ x: 0.5, y: 0 }}
                     end={{ x: 0.5, y: 1 }}
                     style={[
@@ -99,11 +106,11 @@ function FloatingGlassTabBar({
                       {
                         borderColor: isDark
                           ? 'rgba(255,255,255,0.16)'
-                          : 'rgba(255,255,255,0.75)',
+                          : 'rgba(255,255,255,0.85)',
                       },
                     ]}
                   >
-                    <Ionicons name="add" size={28} color="#FFFFFF" />
+                    <Ionicons name="add" size={26} color="#FFFFFF" />
                   </LinearGradient>
                 </Pressable>
               );
@@ -112,20 +119,27 @@ function FloatingGlassTabBar({
             const iconName = icons[route.name] || 'ellipse-outline';
             return (
               <Pressable key={route.key} onPress={onPress} style={styles.tabItem}>
-                <Ionicons
-                  name={iconName}
-                  size={21}
-                  color={isFocused ? palette.cobalt : palette.muted}
-                />
-                <Text
-                  numberOfLines={1}
+                <View
                   style={[
-                    styles.tabLabel,
-                    { color: isFocused ? palette.cobalt : palette.muted },
+                    styles.tabInner,
+                    isFocused && { backgroundColor: palette.dockActivePill },
                   ]}
                 >
-                  {label}
-                </Text>
+                  <Ionicons
+                    name={iconName}
+                    size={19}
+                    color={isFocused ? palette.accent : palette.muted}
+                  />
+                  <Text
+                    numberOfLines={1}
+                    style={[
+                      styles.tabLabel,
+                      { color: isFocused ? palette.accent : palette.muted },
+                    ]}
+                  >
+                    {label}
+                  </Text>
+                </View>
               </Pressable>
             );
           })}
@@ -138,9 +152,9 @@ function FloatingGlassTabBar({
 function StudentTabs() {
   const icons: TabIconMap = {
     Home: 'home-outline',
+    Lecturers: 'people-outline',
+    QuickBook: 'add',
     Bookings: 'calendar-outline',
-    Lecturers: 'add',
-    Alerts: 'notifications-outline',
     Profile: 'person-outline',
   };
 
@@ -148,13 +162,13 @@ function StudentTabs() {
     <Tab.Navigator
       screenOptions={{ headerShown: false }}
       tabBar={(props) => (
-        <FloatingGlassTabBar {...props} icons={icons} centerRouteName="Lecturers" />
+        <FloatingGlassTabBar {...props} icons={icons} centerRouteName="QuickBook" />
       )}
     >
       <Tab.Screen name="Home" component={StudentHomeScreen} />
+      <Tab.Screen name="Lecturers" component={LecturersDirectoryScreen} />
+      <Tab.Screen name="QuickBook" component={LecturersDirectoryScreen} options={{ title: 'Book' }} />
       <Tab.Screen name="Bookings" component={StudentBookingsScreen} />
-      <Tab.Screen name="Lecturers" component={LecturersDirectoryScreen} options={{ title: 'Book' }} />
-      <Tab.Screen name="Alerts" component={NotificationsScreen} />
       <Tab.Screen name="Profile" component={ProfileSettingsScreen} />
     </Tab.Navigator>
   );
@@ -163,8 +177,9 @@ function StudentTabs() {
 function LecturerTabs() {
   const icons: TabIconMap = {
     Requests: 'mail-unread-outline',
-    Slots: 'add',
     Alerts: 'notifications-outline',
+    AddSlot: 'add',
+    Hours: 'time-outline',
     Profile: 'person-outline',
   };
 
@@ -172,12 +187,13 @@ function LecturerTabs() {
     <Tab.Navigator
       screenOptions={{ headerShown: false }}
       tabBar={(props) => (
-        <FloatingGlassTabBar {...props} icons={icons} centerRouteName="Slots" />
+        <FloatingGlassTabBar {...props} icons={icons} centerRouteName="AddSlot" />
       )}
     >
       <Tab.Screen name="Requests" component={LecturerRequestsScreen} />
-      <Tab.Screen name="Slots" component={LecturerSlotsScreen} options={{ title: 'Hours' }} />
       <Tab.Screen name="Alerts" component={NotificationsScreen} />
+      <Tab.Screen name="AddSlot" component={LecturerSlotsScreen} options={{ title: 'Add' }} />
+      <Tab.Screen name="Hours" component={LecturerSlotsScreen} />
       <Tab.Screen name="Profile" component={ProfileSettingsScreen} />
     </Tab.Navigator>
   );
@@ -185,10 +201,10 @@ function LecturerTabs() {
 
 function AdminTabs() {
   const icons: TabIconMap = {
-    Overview: 'grid-outline',
+    Overview: 'home-outline',
     Users: 'people-outline',
     Bookings: 'calendar-outline',
-    Audit: 'shield-checkmark-outline',
+    Audit: 'book-outline',
     Profile: 'person-outline',
   };
 
@@ -214,7 +230,7 @@ export function RootNavigator() {
     return (
       <CoastalCanvas>
         <View style={styles.loader}>
-          <ActivityIndicator size="large" color={palette.cobalt} />
+          <ActivityIndicator size="large" color={palette.accent} />
         </View>
       </CoastalCanvas>
     );
@@ -261,14 +277,14 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 16,
     right: 16,
-    bottom: 20,
+    bottom: 18,
   },
   tabBarOuter: {
-    height: 68,
-    borderRadius: 34,
+    height: 66,
+    borderRadius: 33,
     borderWidth: 1,
     shadowOffset: { width: 0, height: 12 },
-    shadowOpacity: 0.18,
+    shadowOpacity: 0.16,
     shadowRadius: 24,
     elevation: 10,
   },
@@ -277,34 +293,42 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-around',
-    paddingHorizontal: 8,
+    paddingHorizontal: 6,
   },
   tabItem: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 3,
+  },
+  tabInner: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 2,
   },
   tabLabel: {
+    fontFamily: FONT.sans,
     fontSize: 10.5,
     fontWeight: '600',
   },
   centerWrap: {
-    marginTop: -28,
+    marginTop: -24,
     alignItems: 'center',
     justifyContent: 'center',
   },
   centerPlus: {
-    width: 58,
-    height: 58,
-    borderRadius: 29,
-    borderWidth: 4,
+    width: 54,
+    height: 54,
+    borderRadius: 27,
+    borderWidth: 3.5,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#2F5BFF',
+    shadowColor: '#1E50FF',
     shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.45,
-    shadowRadius: 16,
+    shadowOpacity: 0.42,
+    shadowRadius: 14,
     elevation: 10,
   },
 });
