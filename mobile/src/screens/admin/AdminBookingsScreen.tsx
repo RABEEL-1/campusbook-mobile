@@ -14,6 +14,7 @@ import { api } from '../../api/client';
 import { AppointmentDto, AppointmentStatus } from '../../api/types';
 import { CoastalCanvas, GlassCard, PrimaryButton, StatusPill } from '../../components/GlassUI';
 import { useTheme } from '../../theme/ThemeContext';
+import { FONT } from '../../theme/tokens';
 import { formatShortDate, formatTimeHM } from '../../utils/date';
 
 const FILTERS: (AppointmentStatus | 'ALL')[] = [
@@ -66,15 +67,12 @@ export function AdminBookingsScreen() {
     <CoastalCanvas>
       <SafeAreaView style={styles.safe} edges={['top']}>
         <Text style={[styles.title, { color: palette.ink }]}>All bookings</Text>
-        <Text style={[styles.sub, { color: palette.muted }]}>
-          Campus-wide appointment log and oversight
-        </Text>
 
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.chipsRow}
-          style={{ flexGrow: 0, marginTop: 12, marginBottom: 12 }}
+          style={{ flexGrow: 0, marginTop: 12, marginBottom: 14 }}
         >
           {FILTERS.map((f) => {
             const active = filter === f;
@@ -85,15 +83,15 @@ export function AdminBookingsScreen() {
                 style={[
                   styles.chip,
                   {
-                    backgroundColor: active ? palette.chipActiveBg : palette.glassBg,
-                    borderColor: active ? palette.chipActiveBg : palette.glassBorder,
+                    backgroundColor: active ? palette.pillActiveBg : palette.surface,
+                    borderColor: active ? palette.pillActiveBg : palette.surfaceBorder,
                   },
                 ]}
               >
                 <Text
                   style={[
                     styles.chipText,
-                    { color: active ? palette.chipActiveText : palette.inkSecondary },
+                    { color: active ? palette.pillActiveText : palette.inkSecondary },
                   ]}
                 >
                   {f === 'ALL' ? 'All' : f.charAt(0) + f.slice(1).toLowerCase()}
@@ -110,14 +108,14 @@ export function AdminBookingsScreen() {
           showsVerticalScrollIndicator={false}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} />}
           renderItem={({ item }) => (
-            <GlassCard style={styles.card}>
+            <GlassCard style={styles.card} strong>
               <View style={styles.headRow}>
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.names, { color: palette.ink }]}>
-                    {item.studentName} → {item.lecturerName}
+                    {item.studentName} with {item.lecturerName}
                   </Text>
                   <Text style={[styles.meta, { color: palette.muted }]}>
-                    {formatShortDate(item.date)} · {formatTimeHM(item.startTime)} –{' '}
+                    {formatShortDate(item.date)}, {formatTimeHM(item.startTime)} to{' '}
                     {formatTimeHM(item.endTime)}
                   </Text>
                 </View>
@@ -145,23 +143,19 @@ export function AdminBookingsScreen() {
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
-    paddingHorizontal: 18,
-    paddingTop: 10,
+    paddingHorizontal: 20,
+    paddingTop: 12,
   },
   title: {
-    fontSize: 28,
-    fontWeight: '800',
-    letterSpacing: -0.6,
-  },
-  sub: {
-    fontSize: 13.5,
-    marginTop: 2,
+    fontFamily: FONT.serif,
+    fontSize: 34,
+    letterSpacing: -0.5,
   },
   chipsRow: {
     gap: 8,
   },
   chip: {
-    height: 36,
+    height: 34,
     paddingHorizontal: 14,
     borderRadius: 99,
     borderWidth: 1,
@@ -169,6 +163,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   chipText: {
+    fontFamily: FONT.sans,
     fontSize: 13,
     fontWeight: '600',
   },
@@ -186,14 +181,17 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   names: {
+    fontFamily: FONT.sans,
     fontSize: 14.5,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   meta: {
+    fontFamily: FONT.sans,
     fontSize: 12.5,
     marginTop: 2,
   },
   reason: {
+    fontFamily: FONT.sans,
     fontSize: 13,
     lineHeight: 18,
     marginTop: 8,

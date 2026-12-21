@@ -10,9 +10,16 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { CoastalCanvas, GlassCard, GlassInput, IconGlassButton, PrimaryButton } from '../../components/GlassUI';
+import {
+  CoastalCanvas,
+  GlassCard,
+  GlassInput,
+  IconGlassButton,
+  PrimaryButton,
+} from '../../components/GlassUI';
 import { useTheme } from '../../theme/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
+import { FONT } from '../../theme/tokens';
 
 export function RegisterScreen({ navigation }: { navigation: any }) {
   const { palette } = useTheme();
@@ -33,7 +40,7 @@ export function RegisterScreen({ navigation }: { navigation: any }) {
       return;
     }
     if (role === 'LECTURER' && !department.trim()) {
-      setError('Please enter your department for a lecturer account.');
+      setError('Enter your department for a lecturer account.');
       return;
     }
     setLoading(true);
@@ -71,10 +78,10 @@ export function RegisterScreen({ navigation }: { navigation: any }) {
 
             <Text style={[styles.title, { color: palette.ink }]}>Create account</Text>
             <Text style={[styles.subtitle, { color: palette.muted }]}>
-              Book or manage university office hours in seconds
+              Book or manage university office hours in seconds.
             </Text>
 
-            <GlassCard style={styles.roleSwitchCard}>
+            <GlassCard style={styles.roleSwitchCard} innerStyle={{ padding: 4 }}>
               <View style={styles.segRow}>
                 {(['STUDENT', 'LECTURER'] as const).map((item) => {
                   const active = role === item;
@@ -82,12 +89,15 @@ export function RegisterScreen({ navigation }: { navigation: any }) {
                     <Pressable
                       key={item}
                       onPress={() => setRole(item)}
-                      style={[styles.segBtn, active && { backgroundColor: palette.chipActiveBg }]}
+                      style={[
+                        styles.segBtn,
+                        active && { backgroundColor: palette.pillActiveBg },
+                      ]}
                     >
                       <Text
                         style={[
                           styles.segText,
-                          { color: active ? palette.chipActiveText : palette.muted },
+                          { color: active ? palette.pillActiveText : palette.muted },
                         ]}
                       >
                         {item === 'STUDENT' ? 'Student' : 'Lecturer'}
@@ -126,13 +136,13 @@ export function RegisterScreen({ navigation }: { navigation: any }) {
                 <>
                   <GlassInput
                     icon="business-outline"
-                    placeholder="Department (e.g. Computer Science)"
+                    placeholder="Department"
                     value={department}
                     onChangeText={setDepartment}
                   />
                   <GlassInput
                     icon="location-outline"
-                    placeholder="Office room (optional, e.g. CS-214)"
+                    placeholder="Office room (optional)"
                     value={office}
                     onChangeText={setOffice}
                   />
@@ -152,7 +162,7 @@ export function RegisterScreen({ navigation }: { navigation: any }) {
             <View style={styles.footerRow}>
               <Text style={[styles.footerText, { color: palette.muted }]}>Already registered? </Text>
               <Pressable onPress={() => navigation.replace('Login')} hitSlop={8}>
-                <Text style={[styles.footerLink, { color: palette.cobalt }]}>Sign in</Text>
+                <Text style={[styles.footerLink, { color: palette.accent }]}>Sign in</Text>
               </Pressable>
             </View>
           </ScrollView>
@@ -174,30 +184,32 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   title: {
-    fontSize: 30,
-    fontWeight: '800',
-    letterSpacing: -0.7,
+    fontFamily: FONT.serif,
+    fontSize: 38,
+    letterSpacing: -0.5,
   },
   subtitle: {
+    fontFamily: FONT.sans,
     fontSize: 14.5,
     marginTop: 6,
   },
   roleSwitchCard: {
     marginTop: 20,
-    borderRadius: 18,
+    borderRadius: 15,
   },
   segRow: {
     flexDirection: 'row',
-    gap: 6,
+    gap: 4,
   },
   segBtn: {
     flex: 1,
-    height: 40,
-    borderRadius: 12,
+    height: 38,
+    borderRadius: 11,
     alignItems: 'center',
     justifyContent: 'center',
   },
   segText: {
+    fontFamily: FONT.sans,
     fontSize: 14,
     fontWeight: '600',
   },
@@ -213,9 +225,10 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     backgroundColor: 'rgba(229, 72, 77, 0.12)',
     borderWidth: 1,
-    borderColor: 'rgba(229, 72, 77, 0.28)',
+    borderColor: 'rgba(229, 72, 77, 0.25)',
   },
   errorText: {
+    fontFamily: FONT.sans,
     flex: 1,
     color: '#E5484D',
     fontSize: 13,
@@ -227,10 +240,12 @@ const styles = StyleSheet.create({
     marginTop: 24,
   },
   footerText: {
+    fontFamily: FONT.sans,
     fontSize: 14,
   },
   footerLink: {
+    fontFamily: FONT.sans,
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: '600',
   },
 });

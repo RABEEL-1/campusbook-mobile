@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  FlatList,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -14,6 +13,7 @@ import { api } from '../../api/client';
 import { LecturerDto } from '../../api/types';
 import { AvatarBadge, CoastalCanvas, GlassCard, GlassInput } from '../../components/GlassUI';
 import { useTheme } from '../../theme/ThemeContext';
+import { FONT } from '../../theme/tokens';
 
 export function LecturersDirectoryScreen({ navigation }: { navigation: any }) {
   const { palette } = useTheme();
@@ -46,153 +46,159 @@ export function LecturersDirectoryScreen({ navigation }: { navigation: any }) {
 
   return (
     <CoastalCanvas>
-      <SafeAreaView style={styles.safe} edges={['top']}>
-        <Text style={[styles.title, { color: palette.ink }]}>Lecturers</Text>
-        <Text style={[styles.sub, { color: palette.muted }]}>
-          Search by name, department, or research topic
-        </Text>
-
-        <GlassInput
-          icon="search-outline"
-          placeholder="Search lecturers..."
-          value={query}
-          onChangeText={setQuery}
-          style={{ marginTop: 14 }}
-        />
-
+      <SafeAreaView style={{ flex: 1 }} edges={['top']}>
         <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.chipsRow}
-          style={{ flexGrow: 0, marginTop: 12, marginBottom: 10 }}
-        >
-          <Pressable
-            onPress={() => setSelectedDept(null)}
-            style={[
-              styles.chip,
-              {
-                backgroundColor: !selectedDept ? palette.chipActiveBg : palette.glassBg,
-                borderColor: !selectedDept ? palette.chipActiveBg : palette.glassBorder,
-              },
-            ]}
-          >
-            <Text
-              style={[
-                styles.chipText,
-                { color: !selectedDept ? palette.chipActiveText : palette.inkSecondary },
-              ]}
-            >
-              All departments
-            </Text>
-          </Pressable>
-          {departments.map((dept) => {
-            const active = selectedDept === dept;
-            return (
-              <Pressable
-                key={dept}
-                onPress={() => setSelectedDept(active ? null : dept)}
-                style={[
-                  styles.chip,
-                  {
-                    backgroundColor: active ? palette.chipActiveBg : palette.glassBg,
-                    borderColor: active ? palette.chipActiveBg : palette.glassBorder,
-                  },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.chipText,
-                    { color: active ? palette.chipActiveText : palette.inkSecondary },
-                  ]}
-                >
-                  {dept}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
-
-        <FlatList
-          data={lecturers}
-          keyExtractor={(item) => String(item.id)}
-          contentContainerStyle={styles.list}
+          contentContainerStyle={styles.scroll}
           showsVerticalScrollIndicator={false}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} />}
-          ListEmptyComponent={
+        >
+          <Text style={[styles.title, { color: palette.ink }]}>Lecturers</Text>
+
+          <GlassInput
+            icon="search-outline"
+            placeholder="Search by name or department"
+            value={query}
+            onChangeText={setQuery}
+            style={{ marginTop: 10 }}
+          />
+
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.chipsRow}
+            style={{ flexGrow: 0, marginTop: 12, marginBottom: 14 }}
+          >
+            <Pressable
+              onPress={() => setSelectedDept(null)}
+              style={[
+                styles.chip,
+                {
+                  backgroundColor: !selectedDept ? palette.pillActiveBg : palette.surface,
+                  borderColor: !selectedDept ? palette.pillActiveBg : palette.surfaceBorder,
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.chipText,
+                  { color: !selectedDept ? palette.pillActiveText : palette.inkSecondary },
+                ]}
+              >
+                All
+              </Text>
+            </Pressable>
+            {departments.map((dept) => {
+              const active = selectedDept === dept;
+              return (
+                <Pressable
+                  key={dept}
+                  onPress={() => setSelectedDept(active ? null : dept)}
+                  style={[
+                    styles.chip,
+                    {
+                      backgroundColor: active ? palette.pillActiveBg : palette.surface,
+                      borderColor: active ? palette.pillActiveBg : palette.surfaceBorder,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.chipText,
+                      { color: active ? palette.pillActiveText : palette.inkSecondary },
+                    ]}
+                  >
+                    {dept}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+
+          {/* Unified frosted directory sheet (Linear / Revolut Contacts style) */}
+          {lecturers.length === 0 ? (
             <GlassCard style={styles.emptyCard}>
-              <Ionicons name="search-outline" size={30} color={palette.muted} />
-              <Text style={[styles.emptyTitle, { color: palette.ink }]}>No lecturers found</Text>
+              <Ionicons name="search-outline" size={28} color={palette.muted} />
+              <Text style={[styles.emptyTitle, { color: palette.ink }]}>No matching lecturers</Text>
               <Text style={[styles.emptySub, { color: palette.muted }]}>
-                Try clearing your search or choosing another department.
+                Clear your search or choose another department.
               </Text>
             </GlassCard>
-          }
-          renderItem={({ item }) => (
-            <Pressable onPress={() => navigation.navigate('LecturerBooking', { lecturer: item })}>
-              <GlassCard style={styles.card}>
-                <View style={styles.row}>
-                  <AvatarBadge name={item.fullName} size={50} />
+          ) : (
+            <GlassCard style={styles.sheet} innerStyle={{ padding: 0 }} strong>
+              {lecturers.map((item, idx) => (
+                <Pressable
+                  key={item.id}
+                  onPress={() => navigation.navigate('LecturerBooking', { lecturer: item })}
+                  style={[
+                    styles.row,
+                    idx < lecturers.length - 1 && {
+                      borderBottomWidth: 1,
+                      borderBottomColor: palette.hairline,
+                    },
+                  ]}
+                >
+                  <AvatarBadge name={item.fullName} size={48} />
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.name, { color: palette.ink }]}>{item.fullName}</Text>
-                    <Text style={[styles.meta, { color: palette.cobalt }]}>{item.department}</Text>
-                    <Text style={[styles.office, { color: palette.muted }]}>{item.office}</Text>
-                  </View>
-                  <Ionicons name="chevron-forward" size={18} color={palette.muted} />
-                </View>
-                {item.biography ? (
-                  <Text numberOfLines={2} style={[styles.bio, { color: palette.inkSecondary }]}>
-                    {item.biography}
-                  </Text>
-                ) : null}
-                <View style={[styles.footer, { borderTopColor: palette.line }]}>
-                  <View style={styles.openDotRow}>
-                    <View
-                      style={[
-                        styles.dot,
-                        {
-                          backgroundColor:
-                            item.openSlotCount > 0 ? palette.mint : palette.muted,
-                        },
-                      ]}
-                    />
-                    <Text style={[styles.openText, { color: palette.inkSecondary }]}>
-                      {item.openSlotCount > 0
-                        ? `${item.openSlotCount} open slots available`
-                        : 'No open slots right now'}
+                    <Text style={[styles.dept, { color: palette.muted }]} numberOfLines={1}>
+                      {item.department}
                     </Text>
+                    <View style={styles.availRow}>
+                      <View
+                        style={[
+                          styles.availDot,
+                          {
+                            backgroundColor:
+                              item.openSlotCount > 0
+                                ? palette.status.APPROVED.dot
+                                : palette.muted,
+                          },
+                        ]}
+                      />
+                      <Text
+                        style={[
+                          styles.availText,
+                          {
+                            color:
+                              item.openSlotCount > 0
+                                ? palette.status.APPROVED.text
+                                : palette.muted,
+                          },
+                        ]}
+                      >
+                        {item.openSlotCount > 0
+                          ? `${item.openSlotCount} slots open`
+                          : 'Fully booked'}
+                      </Text>
+                    </View>
                   </View>
-                  <Text style={[styles.bookCta, { color: palette.cobalt }]}>Book slot</Text>
-                </View>
-              </GlassCard>
-            </Pressable>
+                  <Ionicons name="chevron-forward" size={17} color={palette.muted} />
+                </Pressable>
+              ))}
+            </GlassCard>
           )}
-        />
+        </ScrollView>
       </SafeAreaView>
     </CoastalCanvas>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: {
-    flex: 1,
-    paddingHorizontal: 18,
-    paddingTop: 10,
+  scroll: {
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    paddingBottom: 124,
   },
   title: {
-    fontSize: 28,
-    fontWeight: '800',
-    letterSpacing: -0.6,
-  },
-  sub: {
-    fontSize: 13.5,
-    marginTop: 2,
+    fontFamily: FONT.serif,
+    fontSize: 34,
+    letterSpacing: -0.5,
   },
   chipsRow: {
     gap: 8,
-    paddingVertical: 2,
   },
   chip: {
-    height: 36,
+    height: 34,
     paddingHorizontal: 14,
     borderRadius: 99,
     borderWidth: 1,
@@ -200,64 +206,45 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   chipText: {
+    fontFamily: FONT.sans,
     fontSize: 13,
     fontWeight: '600',
   },
-  list: {
-    gap: 12,
-    paddingBottom: 124,
-  },
-  card: {
+  sheet: {
     borderRadius: 24,
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: 13,
+    paddingVertical: 15,
+    paddingHorizontal: 16,
   },
   name: {
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  meta: {
-    fontSize: 13,
+    fontFamily: FONT.sans,
+    fontSize: 15.5,
     fontWeight: '600',
+  },
+  dept: {
+    fontFamily: FONT.sans,
+    fontSize: 13,
     marginTop: 2,
   },
-  office: {
-    fontSize: 12,
-    marginTop: 1,
-  },
-  bio: {
-    fontSize: 13,
-    lineHeight: 19,
-    marginTop: 10,
-  },
-  footer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginTop: 12,
-    paddingTop: 10,
-    borderTopWidth: 1,
-  },
-  openDotRow: {
+  availRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
+    marginTop: 5,
   },
-  dot: {
-    width: 7,
-    height: 7,
-    borderRadius: 4,
+  availDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
   },
-  openText: {
-    fontSize: 12.5,
-    fontWeight: '500',
-  },
-  bookCta: {
-    fontSize: 13,
-    fontWeight: '700',
+  availText: {
+    fontFamily: FONT.sans,
+    fontSize: 12,
+    fontWeight: '600',
   },
   emptyCard: {
     alignItems: 'center',
@@ -265,10 +252,12 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   emptyTitle: {
-    fontSize: 17,
-    fontWeight: '700',
+    fontFamily: FONT.sans,
+    fontSize: 16,
+    fontWeight: '600',
   },
   emptySub: {
+    fontFamily: FONT.sans,
     fontSize: 13.5,
     textAlign: 'center',
   },

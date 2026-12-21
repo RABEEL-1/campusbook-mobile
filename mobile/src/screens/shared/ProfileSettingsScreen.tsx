@@ -12,6 +12,7 @@ import {
 } from '../../components/GlassUI';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../theme/ThemeContext';
+import { FONT } from '../../theme/tokens';
 
 export function ProfileSettingsScreen() {
   const { palette, isDark, toggleTheme } = useTheme();
@@ -54,7 +55,7 @@ export function ProfileSettingsScreen() {
         contactEmail: contactEmail.trim() || user?.email,
       });
       await refreshUser();
-      setProfileMsg('Profile saved.');
+      setProfileMsg('Saved.');
     } catch (err: any) {
       setProfileMsg(err?.message || 'Could not update profile.');
     } finally {
@@ -73,40 +74,35 @@ export function ProfileSettingsScreen() {
   return (
     <CoastalCanvas>
       <SafeAreaView style={{ flex: 1 }} edges={['top']}>
-        <ScrollView
-          contentContainerStyle={styles.scroll}
-          showsVerticalScrollIndicator={false}
-        >
+        <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
           <Text style={[styles.pageTitle, { color: palette.ink }]}>Profile</Text>
 
           <GlassCard strong>
             <View style={styles.userRow}>
-              <AvatarBadge name={user.fullName} size={56} />
+              <AvatarBadge name={user.fullName} size={54} round />
               <View style={{ flex: 1 }}>
                 <Text style={[styles.userName, { color: palette.ink }]}>{user.fullName}</Text>
                 <Text style={[styles.userEmail, { color: palette.muted }]}>{user.email}</Text>
-                <View style={[styles.roleBadge, { backgroundColor: palette.chipActiveBg }]}>
-                  <Text style={[styles.roleBadgeText, { color: palette.chipActiveText }]}>
-                    {user.role}
-                  </Text>
-                </View>
+                <Text style={[styles.roleText, { color: palette.accent }]}>
+                  {user.role.charAt(0) + user.role.slice(1).toLowerCase()}
+                </Text>
               </View>
             </View>
           </GlassCard>
 
           <SectionHeader title="Appearance" />
-          <GlassCard>
+          <GlassCard strong>
             <View style={styles.switchRow}>
-              <View>
+              <View style={{ flex: 1 }}>
                 <Text style={[styles.rowTitle, { color: palette.ink }]}>Dark glass mode</Text>
                 <Text style={[styles.rowSub, { color: palette.muted }]}>
-                  Switch between Coastal Light and Deep Navy Glass
+                  Switch between light silk and midnight obsidian glass
                 </Text>
               </View>
               <Switch
                 value={isDark}
                 onValueChange={toggleTheme}
-                trackColor={{ false: '#CBD5E1', true: palette.cobalt }}
+                trackColor={{ false: '#CBD5E1', true: palette.accent }}
                 thumbColor="#FFFFFF"
               />
             </View>
@@ -114,8 +110,8 @@ export function ProfileSettingsScreen() {
 
           {user.role === 'LECTURER' && (
             <>
-              <SectionHeader title="Lecturer office details" />
-              <GlassCard>
+              <SectionHeader title="Office details" />
+              <GlassCard strong>
                 <View style={{ gap: 10 }}>
                   <GlassInput
                     icon="business-outline"
@@ -138,18 +134,18 @@ export function ProfileSettingsScreen() {
                   />
                   <GlassInput
                     icon="document-text-outline"
-                    placeholder="Short biography & consultation topics"
+                    placeholder="Biography and consultation topics"
                     value={biography}
                     onChangeText={setBiography}
                     multiline
                   />
                   {profileMsg && (
-                    <Text style={{ color: palette.cobalt, fontSize: 13, fontWeight: '600' }}>
+                    <Text style={{ color: palette.accent, fontFamily: FONT.sans, fontSize: 13, fontWeight: '600' }}>
                       {profileMsg}
                     </Text>
                   )}
                   <PrimaryButton
-                    label="Save lecturer profile"
+                    label="Save profile"
                     onPress={handleSaveProfile}
                     loading={savingProfile}
                   />
@@ -158,8 +154,8 @@ export function ProfileSettingsScreen() {
             </>
           )}
 
-          <SectionHeader title="Server connection" />
-          <GlassCard>
+          <SectionHeader title="Server" />
+          <GlassCard strong>
             <View style={{ gap: 10 }}>
               <GlassInput
                 icon="server-outline"
@@ -170,7 +166,7 @@ export function ProfileSettingsScreen() {
                 placeholder="http://localhost:8080"
               />
               <PrimaryButton
-                label={serverSaved ? 'Server URL saved' : 'Update backend URL'}
+                label={serverSaved ? 'Saved' : 'Update backend URL'}
                 variant="glass"
                 onPress={handleSaveServer}
               />
@@ -182,7 +178,7 @@ export function ProfileSettingsScreen() {
             variant="decline"
             icon="log-out-outline"
             onPress={logout}
-            style={{ marginTop: 8 }}
+            style={{ marginTop: 6 }}
           />
         </ScrollView>
       </SafeAreaView>
@@ -192,15 +188,15 @@ export function ProfileSettingsScreen() {
 
 const styles = StyleSheet.create({
   scroll: {
-    paddingHorizontal: 18,
+    paddingHorizontal: 20,
     paddingTop: 12,
     paddingBottom: 124,
-    gap: 12,
+    gap: 14,
   },
   pageTitle: {
-    fontSize: 28,
-    fontWeight: '800',
-    letterSpacing: -0.6,
+    fontFamily: FONT.serif,
+    fontSize: 34,
+    letterSpacing: -0.5,
   },
   userRow: {
     flexDirection: 'row',
@@ -208,24 +204,20 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   userName: {
-    fontSize: 18,
-    fontWeight: '700',
+    fontFamily: FONT.sans,
+    fontSize: 17,
+    fontWeight: '600',
   },
   userEmail: {
+    fontFamily: FONT.sans,
     fontSize: 13.5,
     marginTop: 2,
   },
-  roleBadge: {
-    alignSelf: 'flex-start',
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-    borderRadius: 99,
-    marginTop: 6,
-  },
-  roleBadgeText: {
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 0.4,
+  roleText: {
+    fontFamily: FONT.sans,
+    fontSize: 12.5,
+    fontWeight: '600',
+    marginTop: 4,
   },
   switchRow: {
     flexDirection: 'row',
@@ -234,10 +226,12 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   rowTitle: {
+    fontFamily: FONT.sans,
     fontSize: 15,
     fontWeight: '600',
   },
   rowSub: {
+    fontFamily: FONT.sans,
     fontSize: 12.5,
     marginTop: 2,
   },

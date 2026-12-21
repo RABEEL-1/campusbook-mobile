@@ -16,16 +16,17 @@ import {
   AvatarBadge,
   CoastalCanvas,
   GlassCard,
-  HeroGlassCard,
-  IconGlassButton,
   PrimaryButton,
   StatusPill,
 } from '../../components/GlassUI';
+import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../theme/ThemeContext';
-import { formatShortDate, formatTimeHM } from '../../utils/date';
+import { FONT } from '../../theme/tokens';
+import { formatRelativeTime, formatShortDate, formatTimeHM } from '../../utils/date';
 
-export function LecturerRequestsScreen({ navigation }: { navigation: any }) {
-  const { palette, isDark, toggleTheme } = useTheme();
+export function LecturerRequestsScreen() {
+  const { palette } = useTheme();
+  const { user } = useAuth();
   const [dashboard, setDashboard] = useState<LecturerDashboardDto | null>(null);
   const [allAppts, setAllAppts] = useState<AppointmentDto[]>([]);
   const [tab, setTab] = useState<'PENDING' | 'APPROVED' | 'ALL'>('PENDING');
@@ -60,8 +61,8 @@ export function LecturerRequestsScreen({ navigation }: { navigation: any }) {
   ) => {
     setBusyId(id);
     try {
-      if (action === 'approve') await api.approveAppointment(id, 'Approved via CampusBook Mobile');
-      if (action === 'decline') await api.declineAppointment(id, 'Please select another open slot');
+      if (action === 'approve') await api.approveAppointment(id, 'Approved via CampusBook');
+      if (action === 'decline') await api.declineAppointment(id, 'Please book another open slot');
       if (action === 'complete') await api.completeAppointment(id, 'Session completed');
       if (action === 'cancel') await api.cancelAppointment(id, 'Cancelled by lecturer');
       await load();
@@ -87,118 +88,82 @@ export function LecturerRequestsScreen({ navigation }: { navigation: any }) {
           ListHeaderComponent={
             <View style={{ gap: 14, marginBottom: 4 }}>
               <View style={styles.header}>
-                <View>
-                  <Text style={[styles.sub, { color: palette.muted }]}>
-                    {dashboard?.profile?.department || 'Lecturer portal'}
-                  </Text>
-                  <Text style={[styles.title, { color: palette.ink }]}>Requests</Text>
-                </View>
-                <View style={styles.headerActions}>
-                  <IconGlassButton
-                    icon={isDark ? 'sunny-outline' : 'moon-outline'}
-                    onPress={toggleTheme}
-                  />
-                  <IconGlassButton
-                    icon="notifications-outline"
-                    badgeCount={dashboard?.unreadNotifications ?? 0}
-                    onPress={() => navigation.navigate('Notifications')}
-                  />
-                </View>
+                <Text style={[styles.title, { color: palette.ink }]}>Requests</Text>
+                <AvatarBadge name={user?.fullName || 'Lecturer'} size={40} round />
               </View>
 
-              {dashboard?.nextAppointment && (
-                <HeroGlassCard>
-                  <Text style={styles.heroEyebrow}>Up next</Text>
-                  <Text style={styles.heroTitle}>{dashboard.nextAppointment.studentName}</Text>
-                  <Text style={styles.heroMeta}>
-                    {formatShortDate(dashboard.nextAppointment.date)} ·{' '}
-                    {formatTimeHM(dashboard.nextAppointment.startTime)} –{' '}
-                    {formatTimeHM(dashboard.nextAppointment.endTime)}
-                  </Text>
-                </HeroGlassCard>
-              )}
-
-              <View style={styles.metricsRow}>
-                <GlassCard style={styles.metricTile}>
-                  <Text style={[styles.metricNum, { color: palette.status.PENDING.text }]}>
-                    {dashboard?.pendingCount ?? 0}
-                  </Text>
-                  <Text style={[styles.metricLabel, { color: palette.muted }]}>Pending</Text>
-                </GlassCard>
-                <GlassCard style={styles.metricTile}>
-                  <Text style={[styles.metricNum, { color: palette.status.APPROVED.text }]}>
-                    {dashboard?.approvedCount ?? 0}
-                  </Text>
-                  <Text style={[styles.metricLabel, { color: palette.muted }]}>Approved</Text>
-                </GlassCard>
-                <GlassCard style={styles.metricTile}>
-                  <Text style={[styles.metricNum, { color: palette.cobalt }]}>
-                    {dashboard?.openFutureSlots ?? 0}
-                  </Text>
-                  <Text style={[styles.metricLabel, { color: palette.muted }]}>Open slots</Text>
-                </GlassCard>
-              </View>
-
-              <GlassCard style={styles.segCard}>
-                <View style={styles.segRow}>
-                  {(['PENDING', 'APPROVED', 'ALL'] as const).map((t) => {
-                    const active = tab === t;
-                    return (
-                      <Pressable
-                        key={t}
-                        onPress={() => setTab(t)}
-                        style={[styles.segBtn, active && { backgroundColor: palette.chipActiveBg }]}
+              <View style={styles.chipsRow}>
+                {[
+                  { key: 'PENDING' as const, label: `Pending (${dashboard?.pendingCount ?? 0})` },
+                  { key: 'APPROVED' as const, label: `Approved (${dashboard?.approvedCount ?? 0})` },
+                  { key: 'ALL' as const, label: 'History' },
+                ].map((c) => {
+                  const active = tab === c.key;
+                  return (
+                    <Pressable
+                      key={c.key}
+                      onPress={() => setTab(c.key)}
+                      style={[
+                        styles.chip,
+                        {
+                          backgroundColor: active ? palette.pillActiveBg : palette.surface,
+                          borderColor: active ? palette.pillActiveBg : palette.surfaceBorder,
+                        },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.chipText,
+                          { color: active ? palette.pillActiveText : palette.inkSecondary },
+                        ]}
                       >
-                        <Text
-                          style={[
-                            styles.segText,
-                            { color: active ? palette.chipActiveText : palette.muted },
-                          ]}
-                        >
-                          {t === 'PENDING' ? 'Pending' : t === 'APPROVED' ? 'Approved' : 'All'}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </GlassCard>
+                        {c.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
             </View>
           }
           ListEmptyComponent={
             <GlassCard style={styles.emptyCard}>
-              <Ionicons name="checkmark-done-outline" size={32} color={palette.muted} />
-              <Text style={[styles.emptyTitle, { color: palette.ink }]}>Nothing waiting here</Text>
+              <Ionicons name="checkmark-done-outline" size={30} color={palette.muted} />
+              <Text style={[styles.emptyTitle, { color: palette.ink }]}>Queue is clear</Text>
               <Text style={[styles.emptySub, { color: palette.muted }]}>
-                New student appointment requests will show up right here for one-tap approval.
+                Student requests will appear here when they book one of your open slots.
               </Text>
             </GlassCard>
           }
           renderItem={({ item }) => (
-            <GlassCard style={styles.reqCard} strong={item.status === 'PENDING'}>
+            <GlassCard style={styles.reqCard} strong>
               <View style={styles.reqHead}>
-                <AvatarBadge name={item.studentName} size={44} />
+                <AvatarBadge name={item.studentName} size={42} round />
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.studentName, { color: palette.ink }]}>
                     {item.studentName}
                   </Text>
                   <Text style={[styles.slotMeta, { color: palette.muted }]}>
-                    {formatShortDate(item.date)} · {formatTimeHM(item.startTime)} –{' '}
+                    {formatShortDate(item.date)}, {formatTimeHM(item.startTime)} to{' '}
                     {formatTimeHM(item.endTime)}
                   </Text>
                 </View>
-                <StatusPill status={item.status} />
+                <Text style={[styles.ago, { color: palette.muted }]}>
+                  {formatRelativeTime(item.createdAt)}
+                </Text>
               </View>
 
-              <View
-                style={[
-                  styles.topicBox,
-                  { backgroundColor: palette.glassBg, borderColor: palette.glassBorder },
-                ]}
-              >
+              <View style={styles.quoteRow}>
+                <View style={[styles.quoteBar, { backgroundColor: palette.accent }]} />
                 <Text style={[styles.topicText, { color: palette.inkSecondary }]}>
                   {item.reason}
                 </Text>
               </View>
+
+              {item.status !== 'PENDING' && (
+                <View style={{ marginTop: 10 }}>
+                  <StatusPill status={item.status} />
+                </View>
+              )}
 
               {item.status === 'PENDING' && (
                 <View style={styles.actionRow}>
@@ -247,11 +212,11 @@ export function LecturerRequestsScreen({ navigation }: { navigation: any }) {
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
-    paddingHorizontal: 18,
+    paddingHorizontal: 20,
   },
   list: {
-    gap: 12,
-    paddingTop: 10,
+    gap: 14,
+    paddingTop: 12,
     paddingBottom: 124,
   },
   header: {
@@ -259,66 +224,26 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  sub: {
-    fontSize: 13,
-  },
   title: {
-    fontSize: 28,
-    fontWeight: '800',
-    letterSpacing: -0.6,
+    fontFamily: FONT.serif,
+    fontSize: 34,
+    letterSpacing: -0.5,
   },
-  headerActions: {
+  chipsRow: {
     flexDirection: 'row',
     gap: 8,
   },
-  heroEyebrow: {
-    color: 'rgba(255,255,255,0.8)',
-    fontSize: 12.5,
-    fontWeight: '600',
-  },
-  heroTitle: {
-    color: '#FFFFFF',
-    fontSize: 20,
-    fontWeight: '700',
-    marginTop: 4,
-  },
-  heroMeta: {
-    color: 'rgba(255,255,255,0.88)',
-    fontSize: 13.5,
-    marginTop: 4,
-  },
-  metricsRow: {
-    flexDirection: 'row',
-    gap: 10,
-  },
-  metricTile: {
-    flex: 1,
-    borderRadius: 20,
-  },
-  metricNum: {
-    fontSize: 24,
-    fontWeight: '800',
-  },
-  metricLabel: {
-    fontSize: 12,
-    marginTop: 2,
-  },
-  segCard: {
-    borderRadius: 18,
-  },
-  segRow: {
-    flexDirection: 'row',
-    gap: 6,
-  },
-  segBtn: {
-    flex: 1,
-    height: 36,
-    borderRadius: 12,
+  chip: {
+    height: 34,
+    paddingHorizontal: 14,
+    borderRadius: 99,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  segText: {
-    fontSize: 13.5,
+  chipText: {
+    fontFamily: FONT.sans,
+    fontSize: 13,
     fontWeight: '600',
   },
   reqCard: {
@@ -330,27 +255,39 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   studentName: {
+    fontFamily: FONT.sans,
     fontSize: 15.5,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   slotMeta: {
+    fontFamily: FONT.sans,
     fontSize: 12.5,
     marginTop: 2,
   },
-  topicBox: {
-    marginTop: 12,
-    padding: 12,
-    borderRadius: 14,
-    borderWidth: 1,
+  ago: {
+    fontFamily: FONT.sans,
+    fontSize: 11.5,
+  },
+  quoteRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 14,
+    paddingVertical: 2,
+  },
+  quoteBar: {
+    width: 3,
+    borderRadius: 2,
   },
   topicText: {
-    fontSize: 13.5,
-    lineHeight: 19,
+    fontFamily: FONT.sans,
+    flex: 1,
+    fontSize: 14,
+    lineHeight: 20,
   },
   actionRow: {
     flexDirection: 'row',
     gap: 10,
-    marginTop: 12,
+    marginTop: 16,
   },
   emptyCard: {
     alignItems: 'center',
@@ -358,10 +295,12 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   emptyTitle: {
-    fontSize: 17,
-    fontWeight: '700',
+    fontFamily: FONT.sans,
+    fontSize: 16,
+    fontWeight: '600',
   },
   emptySub: {
+    fontFamily: FONT.sans,
     fontSize: 13.5,
     textAlign: 'center',
   },

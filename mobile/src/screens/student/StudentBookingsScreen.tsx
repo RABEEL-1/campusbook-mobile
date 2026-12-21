@@ -1,6 +1,5 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
-  FlatList,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -12,38 +11,31 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { api } from '../../api/client';
-import { AppointmentDto, AppointmentStatus } from '../../api/types';
-import { CoastalCanvas, GlassCard, PrimaryButton, StatusPill } from '../../components/GlassUI';
+import { AppointmentDto } from '../../api/types';
+import { CoastalCanvas, GlassCard, StatusPill } from '../../components/GlassUI';
 import { useTheme } from '../../theme/ThemeContext';
+import { FONT } from '../../theme/tokens';
 import { formatShortDate, formatTimeHM } from '../../utils/date';
 
-const STATUS_FILTERS: { label: string; value: AppointmentStatus | 'ALL' }[] = [
-  { label: 'All', value: 'ALL' },
-  { label: 'Pending', value: 'PENDING' },
-  { label: 'Approved', value: 'APPROVED' },
-  { label: 'Completed', value: 'COMPLETED' },
-  { label: 'Declined', value: 'DECLINED' },
-  { label: 'Cancelled', value: 'CANCELLED' },
-];
+type BookingTab = 'UPCOMING' | 'PENDING' | 'PAST';
 
 export function StudentBookingsScreen() {
   const { palette } = useTheme();
-  const [filter, setFilter] = useState<AppointmentStatus | 'ALL'>('ALL');
+  const [tab, setTab] = useState<BookingTab>('UPCOMING');
   const [items, setItems] = useState<AppointmentDto[]>([]);
   const [refreshing, setRefreshing] = useState(false);
-  const [busyId, setBusyId] = useState<number | null>(null);
 
   const load = useCallback(async () => {
     setRefreshing(true);
     try {
-      const res = await api.listAppointments(filter === 'ALL' ? undefined : filter);
+      const res = await api.listAppointments();
       setItems(res);
     } catch {
       // handled silently
     } finally {
       setRefreshing(false);
     }
-  }, [filter]);
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
@@ -51,127 +43,115 @@ export function StudentBookingsScreen() {
     }, [load])
   );
 
-  const cancelBooking = async (id: number) => {
-    setBusyId(id);
-    try {
-      await api.cancelAppointment(id, 'Cancelled by student from mobile app');
-      await load();
-    } catch {
-      // ignore
-    } finally {
-      setBusyId(null);
+  const filtered = useMemo(() => {
+    if (tab === 'PENDING') return items.filter((i) => i.status === 'PENDING');
+    if (tab === 'PAST')
+      return items.filter(
+        (i) => i.status === 'COMPLETED' || i.status === 'DECLINED' || i.status === 'CANCELLED'
+      );
+    return items.filter((i) => i.status === 'APPROVED' || i.status === 'PENDING');
+  }, [items, tab]);
+
+  const grouped = useMemo(() => {
+    const map = new Map<string, AppointmentDto[]>();
+    for (const appt of filtered) {
+      const key = formatShortDate(appt.date);
+      const list = map.get(key) ?? [];
+      list.push(appt);
+      map.set(key, list);
     }
-  };
+    return Array.from(map.entries());
+  }, [filtered]);
 
   return (
     <CoastalCanvas>
       <SafeAreaView style={styles.safe} edges={['top']}>
-        <Text style={[styles.title, { color: palette.ink }]}>My bookings</Text>
-        <Text style={[styles.sub, { color: palette.muted }]}>
-          Track approvals, lecturer notes, and upcoming sessions
-        </Text>
+        <Text style={[styles.title, { color: palette.ink }]}>Bookings</Text>
 
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.chipsRow}
-          style={{ flexGrow: 0, marginTop: 14, marginBottom: 12 }}
-        >
-          {STATUS_FILTERS.map((f) => {
-            const active = filter === f.value;
+        <GlassCard style={styles.segCard} innerStyle={styles.segInner}>
+          {(['UPCOMING', 'PENDING', 'PAST'] as const).map((t) => {
+            const active = tab === t;
             return (
               <Pressable
-                key={f.value}
-                onPress={() => setFilter(f.value)}
+                key={t}
+                onPress={() => setTab(t)}
                 style={[
-                  styles.chip,
-                  {
-                    backgroundColor: active ? palette.chipActiveBg : palette.glassBg,
-                    borderColor: active ? palette.chipActiveBg : palette.glassBorder,
-                  },
+                  styles.segBtn,
+                  active && { backgroundColor: palette.pillActiveBg },
                 ]}
               >
                 <Text
                   style={[
-                    styles.chipText,
-                    { color: active ? palette.chipActiveText : palette.inkSecondary },
+                    styles.segText,
+                    { color: active ? palette.pillActiveText : palette.muted },
                   ]}
                 >
-                  {f.label}
+                  {t === 'UPCOMING' ? 'Upcoming' : t === 'PENDING' ? 'Pending' : 'Past'}
                 </Text>
               </Pressable>
             );
           })}
-        </ScrollView>
+        </GlassCard>
 
-        <FlatList
-          data={items}
-          keyExtractor={(item) => String(item.id)}
+        <ScrollView
           contentContainerStyle={styles.list}
           showsVerticalScrollIndicator={false}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} />}
-          ListEmptyComponent={
+        >
+          {grouped.length === 0 ? (
             <GlassCard style={styles.emptyCard}>
-              <Ionicons name="calendar-clear-outline" size={32} color={palette.muted} />
-              <Text style={[styles.emptyTitle, { color: palette.ink }]}>No bookings here</Text>
+              <Ionicons name="calendar-clear-outline" size={30} color={palette.muted} />
+              <Text style={[styles.emptyTitle, { color: palette.ink }]}>No bookings yet</Text>
               <Text style={[styles.emptySub, { color: palette.muted }]}>
-                Tap the + button below to pick a lecturer and reserve an open office-hour slot.
+                Tap the plus button below to choose a lecturer and reserve a slot.
               </Text>
             </GlassCard>
-          }
-          renderItem={({ item }) => (
-            <GlassCard style={styles.card}>
-              <View style={styles.row}>
-                <View style={styles.timeCol}>
-                  <Text style={[styles.timeText, { color: palette.ink }]}>
-                    {formatTimeHM(item.startTime)}
-                  </Text>
-                  <Text style={[styles.dateText, { color: palette.muted }]}>
-                    {formatShortDate(item.date)}
-                  </Text>
-                </View>
-                <View style={[styles.vr, { backgroundColor: palette.line }]} />
-                <View style={{ flex: 1, gap: 4 }}>
-                  <View style={styles.topLine}>
-                    <Text style={[styles.lecName, { color: palette.ink }]} numberOfLines={1}>
-                      {item.lecturerName}
-                    </Text>
-                    <StatusPill status={item.status} />
-                  </View>
-                  <Text style={[styles.office, { color: palette.muted }]}>
-                    {item.lecturerDepartment} · {item.lecturerOffice}
-                  </Text>
-                </View>
+          ) : (
+            grouped.map(([dayLabel, appts]) => (
+              <View key={dayLabel} style={{ gap: 8 }}>
+                <Text style={[styles.dayGroup, { color: palette.muted }]}>{dayLabel}</Text>
+                <GlassCard style={styles.groupSheet} innerStyle={{ padding: 0 }} strong>
+                  {appts.map((item, idx) => (
+                    <View
+                      key={item.id}
+                      style={[
+                        styles.row,
+                        idx < appts.length - 1 && {
+                          borderBottomWidth: 1,
+                          borderBottomColor: palette.hairline,
+                        },
+                      ]}
+                    >
+                      <View
+                        style={[
+                          styles.statusBar,
+                          { backgroundColor: palette.status[item.status].dot },
+                        ]}
+                      />
+                      <View style={styles.timeCol}>
+                        <Text style={[styles.timeText, { color: palette.ink }]}>
+                          {formatTimeHM(item.startTime)}
+                        </Text>
+                        <Text style={[styles.durText, { color: palette.muted }]}>
+                          {item.durationMinutes} min
+                        </Text>
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={[styles.lecName, { color: palette.ink }]} numberOfLines={1}>
+                          {item.lecturerName}
+                        </Text>
+                        <Text style={[styles.reason, { color: palette.muted }]} numberOfLines={2}>
+                          {item.decisionNote ? item.decisionNote : item.reason}
+                        </Text>
+                      </View>
+                      <StatusPill status={item.status} />
+                    </View>
+                  ))}
+                </GlassCard>
               </View>
-
-              <View
-                style={[
-                  styles.reasonBox,
-                  { backgroundColor: palette.glassBg, borderColor: palette.glassBorder },
-                ]}
-              >
-                <Text style={[styles.reasonText, { color: palette.inkSecondary }]}>
-                  {item.reason}
-                </Text>
-                {item.decisionNote ? (
-                  <Text style={[styles.noteText, { color: palette.cobalt }]}>
-                    Lecturer note: {item.decisionNote}
-                  </Text>
-                ) : null}
-              </View>
-
-              {(item.status === 'PENDING' || item.status === 'APPROVED') && (
-                <PrimaryButton
-                  label="Cancel appointment"
-                  variant="decline"
-                  loading={busyId === item.id}
-                  onPress={() => cancelBooking(item.id)}
-                  style={{ height: 42, marginTop: 10 }}
-                />
-              )}
-            </GlassCard>
+            ))
           )}
-        />
+        </ScrollView>
       </SafeAreaView>
     </CoastalCanvas>
   );
@@ -180,90 +160,83 @@ export function StudentBookingsScreen() {
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
-    paddingHorizontal: 18,
-    paddingTop: 10,
+    paddingHorizontal: 20,
+    paddingTop: 12,
   },
   title: {
-    fontSize: 28,
-    fontWeight: '800',
-    letterSpacing: -0.6,
+    fontFamily: FONT.serif,
+    fontSize: 34,
+    letterSpacing: -0.5,
   },
-  sub: {
-    fontSize: 13.5,
-    marginTop: 2,
+  segCard: {
+    marginTop: 12,
+    marginBottom: 16,
+    borderRadius: 15,
   },
-  chipsRow: {
-    gap: 8,
+  segInner: {
+    padding: 4,
+    flexDirection: 'row',
+    gap: 4,
   },
-  chip: {
+  segBtn: {
+    flex: 1,
     height: 36,
-    paddingHorizontal: 14,
-    borderRadius: 99,
-    borderWidth: 1,
+    borderRadius: 11,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  chipText: {
-    fontSize: 13,
+  segText: {
+    fontFamily: FONT.sans,
+    fontSize: 13.5,
     fontWeight: '600',
   },
   list: {
-    gap: 12,
+    gap: 16,
     paddingBottom: 124,
   },
-  card: {
+  dayGroup: {
+    fontFamily: FONT.sans,
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  groupSheet: {
     borderRadius: 22,
   },
   row: {
+    paddingVertical: 15,
+    paddingHorizontal: 16,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
   },
+  statusBar: {
+    width: 3,
+    height: 36,
+    borderRadius: 2,
+  },
   timeCol: {
-    width: 66,
-    alignItems: 'center',
+    width: 52,
   },
   timeText: {
-    fontSize: 15.5,
+    fontFamily: FONT.sans,
+    fontSize: 15,
     fontWeight: '700',
   },
-  dateText: {
-    fontSize: 11,
+  durText: {
+    fontFamily: FONT.sans,
+    fontSize: 11.5,
     marginTop: 2,
-    textAlign: 'center',
-  },
-  vr: {
-    width: 1,
-    alignSelf: 'stretch',
-  },
-  topLine: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: 8,
   },
   lecName: {
-    fontSize: 15.5,
-    fontWeight: '700',
-    flex: 1,
-  },
-  office: {
-    fontSize: 12.5,
-  },
-  reasonBox: {
-    marginTop: 12,
-    padding: 12,
-    borderRadius: 14,
-    borderWidth: 1,
-    gap: 6,
-  },
-  reasonText: {
-    fontSize: 13,
-    lineHeight: 18,
-  },
-  noteText: {
-    fontSize: 12.5,
+    fontFamily: FONT.sans,
+    fontSize: 15,
     fontWeight: '600',
+  },
+  reason: {
+    fontFamily: FONT.sans,
+    fontSize: 12.5,
+    lineHeight: 17,
+    marginTop: 2,
   },
   emptyCard: {
     alignItems: 'center',
@@ -271,10 +244,12 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   emptyTitle: {
-    fontSize: 17,
-    fontWeight: '700',
+    fontFamily: FONT.sans,
+    fontSize: 16,
+    fontWeight: '600',
   },
   emptySub: {
+    fontFamily: FONT.sans,
     fontSize: 13.5,
     textAlign: 'center',
   },

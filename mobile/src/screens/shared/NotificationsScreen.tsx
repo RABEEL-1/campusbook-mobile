@@ -14,6 +14,7 @@ import { api } from '../../api/client';
 import { NotificationDto } from '../../api/types';
 import { CoastalCanvas, GlassCard, IconGlassButton } from '../../components/GlassUI';
 import { useTheme } from '../../theme/ThemeContext';
+import { FONT } from '../../theme/tokens';
 import { formatRelativeTime } from '../../utils/date';
 
 export function NotificationsScreen({ navigation }: { navigation: any }) {
@@ -30,7 +31,7 @@ export function NotificationsScreen({ navigation }: { navigation: any }) {
       setItems(res.items);
       setUnreadCount(res.unreadCount);
     } catch {
-      // handled silently on pull refresh
+      // handled silently
     } finally {
       setRefreshing(false);
     }
@@ -70,43 +71,45 @@ export function NotificationsScreen({ navigation }: { navigation: any }) {
             {navigation.canGoBack() && (
               <IconGlassButton icon="chevron-back" onPress={() => navigation.goBack()} />
             )}
-            <View>
-              <Text style={[styles.title, { color: palette.ink }]}>Notifications</Text>
-              <Text style={[styles.sub, { color: palette.muted }]}>
-                {unreadCount} unread
-              </Text>
-            </View>
+            <Text style={[styles.title, { color: palette.ink }]}>Alerts</Text>
           </View>
           {unreadCount > 0 && (
             <Pressable onPress={markAllRead} hitSlop={8}>
-              <Text style={[styles.markAll, { color: palette.cobalt }]}>Mark all read</Text>
+              <Text style={[styles.markAll, { color: palette.accent }]}>Mark all read</Text>
             </Pressable>
           )}
         </View>
 
-        <GlassCard style={styles.segCard}>
-          <View style={styles.segRow}>
-            {(['ALL', 'UNREAD'] as const).map((tab) => {
-              const active = filter === tab;
-              return (
-                <Pressable
-                  key={tab}
-                  onPress={() => setFilter(tab)}
-                  style={[styles.segBtn, active && { backgroundColor: palette.chipActiveBg }]}
+        <View style={styles.chipsRow}>
+          {[
+            { key: 'ALL' as const, label: 'All' },
+            { key: 'UNREAD' as const, label: `Unread (${unreadCount})` },
+          ].map((c) => {
+            const active = filter === c.key;
+            return (
+              <Pressable
+                key={c.key}
+                onPress={() => setFilter(c.key)}
+                style={[
+                  styles.chip,
+                  {
+                    backgroundColor: active ? palette.pillActiveBg : palette.surface,
+                    borderColor: active ? palette.pillActiveBg : palette.surfaceBorder,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.chipText,
+                    { color: active ? palette.pillActiveText : palette.inkSecondary },
+                  ]}
                 >
-                  <Text
-                    style={[
-                      styles.segText,
-                      { color: active ? palette.chipActiveText : palette.muted },
-                    ]}
-                  >
-                    {tab === 'ALL' ? `All (${items.length})` : `Unread (${unreadCount})`}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        </GlassCard>
+                  {c.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
 
         <FlatList
           data={visible}
@@ -115,36 +118,34 @@ export function NotificationsScreen({ navigation }: { navigation: any }) {
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} />}
           ListEmptyComponent={
             <GlassCard style={styles.emptyCard}>
-              <Ionicons name="notifications-off-outline" size={32} color={palette.muted} />
+              <Ionicons name="notifications-off-outline" size={30} color={palette.muted} />
               <Text style={[styles.emptyTitle, { color: palette.ink }]}>All caught up</Text>
               <Text style={[styles.emptySub, { color: palette.muted }]}>
-                Booking approvals, cancellations, and reminders will appear here.
+                Booking approvals and schedule updates will appear here.
               </Text>
             </GlassCard>
           }
           renderItem={({ item }) => (
             <Pressable onPress={() => markRead(item)}>
-              <GlassCard style={styles.notifCard} strong={!item.read}>
-                <View style={styles.notifRow}>
-                  <View
+              <GlassCard style={styles.notifCard} innerStyle={styles.notifInner} strong={!item.read}>
+                <View
+                  style={[
+                    styles.dot,
+                    { backgroundColor: item.read ? 'transparent' : palette.accent },
+                  ]}
+                />
+                <View style={{ flex: 1 }}>
+                  <Text
                     style={[
-                      styles.dot,
-                      { backgroundColor: item.read ? 'transparent' : palette.cobalt },
+                      styles.notifMessage,
+                      { color: palette.ink, fontWeight: item.read ? '400' : '600' },
                     ]}
-                  />
-                  <View style={{ flex: 1 }}>
-                    <Text
-                      style={[
-                        styles.notifMessage,
-                        { color: palette.ink, fontWeight: item.read ? '400' : '600' },
-                      ]}
-                    >
-                      {item.message}
-                    </Text>
-                    <Text style={[styles.notifTime, { color: palette.muted }]}>
-                      {formatRelativeTime(item.createdAt)}
-                    </Text>
-                  </View>
+                  >
+                    {item.message}
+                  </Text>
+                  <Text style={[styles.notifTime, { color: palette.muted }]}>
+                    {formatRelativeTime(item.createdAt)}
+                  </Text>
                 </View>
               </GlassCard>
             </Pressable>
@@ -158,13 +159,13 @@ export function NotificationsScreen({ navigation }: { navigation: any }) {
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
-    paddingHorizontal: 18,
+    paddingHorizontal: 20,
   },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: 12,
+    paddingVertical: 10,
   },
   headerLeft: {
     flexDirection: 'row',
@@ -172,34 +173,31 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   title: {
-    fontSize: 24,
-    fontWeight: '800',
+    fontFamily: FONT.serif,
+    fontSize: 34,
     letterSpacing: -0.5,
   },
-  sub: {
-    fontSize: 13,
-  },
   markAll: {
+    fontFamily: FONT.sans,
     fontSize: 13.5,
     fontWeight: '600',
   },
-  segCard: {
-    borderRadius: 18,
-    marginBottom: 12,
-  },
-  segRow: {
+  chipsRow: {
     flexDirection: 'row',
-    gap: 6,
+    gap: 8,
+    marginBottom: 14,
   },
-  segBtn: {
-    flex: 1,
-    height: 36,
-    borderRadius: 12,
+  chip: {
+    height: 34,
+    paddingHorizontal: 14,
+    borderRadius: 99,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  segText: {
-    fontSize: 13.5,
+  chipText: {
+    fontFamily: FONT.sans,
+    fontSize: 13,
     fontWeight: '600',
   },
   list: {
@@ -209,22 +207,25 @@ const styles = StyleSheet.create({
   notifCard: {
     borderRadius: 20,
   },
-  notifRow: {
+  notifInner: {
+    padding: 15,
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 10,
   },
   dot: {
-    width: 8,
-    height: 8,
+    width: 7,
+    height: 7,
     borderRadius: 4,
-    marginTop: 6,
+    marginTop: 7,
   },
   notifMessage: {
-    fontSize: 14.5,
+    fontFamily: FONT.sans,
+    fontSize: 14,
     lineHeight: 20,
   },
   notifTime: {
+    fontFamily: FONT.sans,
     fontSize: 12,
     marginTop: 4,
   },
@@ -234,10 +235,12 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   emptyTitle: {
-    fontSize: 17,
-    fontWeight: '700',
+    fontFamily: FONT.sans,
+    fontSize: 16,
+    fontWeight: '600',
   },
   emptySub: {
+    fontFamily: FONT.sans,
     fontSize: 13.5,
     textAlign: 'center',
   },

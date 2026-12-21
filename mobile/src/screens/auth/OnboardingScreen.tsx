@@ -2,9 +2,16 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { AvatarBadge, CoastalCanvas, GlassCard, HeroGlassCard, PrimaryButton } from '../../components/GlassUI';
+import {
+  AvatarBadge,
+  CoastalCanvas,
+  GlassCard,
+  HeroGlassCard,
+  PrimaryButton,
+} from '../../components/GlassUI';
 import { useTheme } from '../../theme/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
+import { FONT } from '../../theme/tokens';
 
 export function OnboardingScreen({ navigation }: { navigation: any }) {
   const { palette } = useTheme();
@@ -19,77 +26,70 @@ export function OnboardingScreen({ navigation }: { navigation: any }) {
     <CoastalCanvas>
       <SafeAreaView style={styles.safe}>
         <View style={styles.topRow}>
-          <View style={styles.brandRow}>
-            <View
-              style={[
-                styles.logoBox,
-                { backgroundColor: palette.glassStrongBg, borderColor: palette.glassBorder },
-              ]}
-            >
-              <Ionicons name="calendar-outline" size={18} color={palette.cobalt} />
-            </View>
-            <Text style={[styles.brandText, { color: palette.ink }]}>CampusBook</Text>
-          </View>
+          <Text style={[styles.brand, { color: palette.ink }]}>CampusBook</Text>
           <Pressable onPress={() => goTo('Login')} hitSlop={10}>
-            <Text style={[styles.skipText, { color: palette.muted }]}>Skip</Text>
+            <Text style={[styles.skip, { color: palette.muted }]}>Skip</Text>
           </Pressable>
         </View>
 
-        <View style={styles.stage}>
-          <GlassCard style={styles.floatingLecturerCard} strong>
-            <View style={styles.row}>
-              <AvatarBadge name="Dr. Kwame Mensah" size={44} />
+        {/* Boarding-pass hero showcase */}
+        <View style={styles.showcase}>
+          <HeroGlassCard style={styles.passCard}>
+            <View style={styles.passTop}>
+              <View style={styles.passPerson}>
+                <AvatarBadge name="Dr. Kwame Mensah" size={42} ring />
+                <View>
+                  <Text style={styles.passName}>Dr. Kwame Mensah</Text>
+                  <Text style={styles.passDept}>Computer Science</Text>
+                </View>
+              </View>
+              <View style={styles.approvedBadge}>
+                <Ionicons name="checkmark" size={14} color="#6EE7B7" />
+                <Text style={styles.approvedText}>Confirmed</Text>
+              </View>
+            </View>
+
+            <View style={styles.passDivider} />
+
+            <View style={styles.passBottom}>
+              <View>
+                <Text style={styles.passMetaLabel}>Tomorrow</Text>
+                <Text style={styles.passTime}>10:30</Text>
+              </View>
+              <View style={{ alignItems: 'flex-end' }}>
+                <Text style={styles.passMetaLabel}>Office</Text>
+                <Text style={styles.passRoom}>CS Room 312</Text>
+              </View>
+            </View>
+          </HeroGlassCard>
+
+          <GlassCard style={styles.floatingNote} strong>
+            <View style={styles.noteRow}>
+              <View style={[styles.noteBar, { backgroundColor: palette.accent }]} />
               <View style={{ flex: 1 }}>
-                <Text style={[styles.cardName, { color: palette.ink }]}>Dr. Kwame Mensah</Text>
-                <Text style={[styles.cardSub, { color: palette.muted }]}>
-                  Computer Science · CS-312
+                <Text style={[styles.noteTitle, { color: palette.ink }]}>
+                  Capstone architecture review
+                </Text>
+                <Text style={[styles.noteSub, { color: palette.muted }]}>
+                  30 minutes reserved with instant confirmation
                 </Text>
               </View>
             </View>
-            <View style={styles.slotPreviewRow}>
-              <View style={[styles.slotChip, { backgroundColor: palette.glassBg, borderColor: palette.glassBorder }]}>
-                <Text style={[styles.slotChipText, { color: palette.inkSecondary }]}>09:00</Text>
-              </View>
-              <View style={[styles.slotChip, { backgroundColor: palette.chipActiveBg, borderColor: palette.chipActiveBg }]}>
-                <Text style={[styles.slotChipText, { color: palette.chipActiveText }]}>10:30</Text>
-              </View>
-              <View style={[styles.slotChip, { backgroundColor: palette.glassBg, borderColor: palette.glassBorder }]}>
-                <Text style={[styles.slotChipText, { color: palette.inkSecondary }]}>11:00</Text>
-              </View>
-            </View>
           </GlassCard>
-
-          <HeroGlassCard style={styles.floatingApprovedCard}>
-            <Text style={styles.heroEyebrow}>Request approved</Text>
-            <Text style={styles.heroDate}>Tomorrow · 10:30</Text>
-            <View style={styles.heroFooter}>
-              <Text style={styles.heroNote}>Capstone project supervision</Text>
-              <Ionicons name="checkmark-circle" size={18} color="#FFFFFF" />
-            </View>
-          </HeroGlassCard>
         </View>
 
-        <View style={styles.dotsRow}>
-          <View style={[styles.dotActive, { backgroundColor: palette.cobalt }]} />
-          <View style={[styles.dot, { backgroundColor: palette.line }]} />
-          <View style={[styles.dot, { backgroundColor: palette.line }]} />
+        <View style={styles.copyBlock}>
+          <Text style={[styles.headline, { color: palette.ink }]}>
+            Office hours, without waiting outside the door.
+          </Text>
+          <Text style={[styles.body, { color: palette.muted }]}>
+            See when your lecturers are free, reserve a quiet slot, and get notified the moment it is confirmed.
+          </Text>
         </View>
-
-        <Text style={[styles.headline, { color: palette.ink }]}>
-          Meet your lecturer,{'\n'}
-          <Text style={{ color: palette.cobalt }}>skip the queue.</Text>
-        </Text>
-        <Text style={[styles.subtitle, { color: palette.muted }]}>
-          Pick an open office-hour slot, explain what you need help with, and get instant confirmation on your phone.
-        </Text>
 
         <View style={styles.ctaGroup}>
-          <PrimaryButton label="Get started" onPress={() => goTo('Register')} />
-          <PrimaryButton
-            label="I already have an account"
-            variant="glass"
-            onPress={() => goTo('Login')}
-          />
+          <PrimaryButton label="Create an account" onPress={() => goTo('Register')} />
+          <PrimaryButton label="Sign in" variant="glass" onPress={() => goTo('Login')} />
         </View>
       </SafeAreaView>
     </CoastalCanvas>
@@ -100,143 +100,140 @@ const styles = StyleSheet.create({
   safe: {
     flex: 1,
     paddingHorizontal: 22,
-    paddingTop: 10,
-    paddingBottom: 18,
+    paddingTop: 12,
+    paddingBottom: 22,
   },
   topRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  brandRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  logoBox: {
-    width: 36,
-    height: 36,
-    borderRadius: 12,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  brandText: {
-    fontSize: 17,
-    fontWeight: '700',
+  brand: {
+    fontFamily: FONT.serif,
+    fontSize: 24,
     letterSpacing: -0.3,
   },
-  skipText: {
+  skip: {
+    fontFamily: FONT.sans,
     fontSize: 14,
     fontWeight: '500',
   },
-  stage: {
-    height: 310,
-    marginTop: 22,
-    position: 'relative',
-  },
-  floatingLecturerCard: {
-    position: 'absolute',
-    left: 2,
-    right: 26,
-    top: 8,
-    transform: [{ rotate: '-3deg' }],
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
+  showcase: {
+    marginTop: 34,
     gap: 12,
   },
-  cardName: {
-    fontSize: 16,
-    fontWeight: '700',
+  passCard: {
+    borderRadius: 26,
+    padding: 20,
   },
-  cardSub: {
-    fontSize: 12.5,
-    marginTop: 2,
-  },
-  slotPreviewRow: {
-    flexDirection: 'row',
-    gap: 8,
-    marginTop: 14,
-  },
-  slotChip: {
-    flex: 1,
-    height: 38,
-    borderRadius: 12,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  slotChipText: {
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  floatingApprovedCard: {
-    position: 'absolute',
-    left: 36,
-    right: 0,
-    top: 148,
-    transform: [{ rotate: '2.5deg' }],
-  },
-  heroEyebrow: {
-    color: 'rgba(255,255,255,0.82)',
-    fontSize: 12.5,
-    fontWeight: '500',
-  },
-  heroDate: {
-    color: '#FFFFFF',
-    fontSize: 18,
-    fontWeight: '700',
-    marginTop: 4,
-  },
-  heroFooter: {
-    marginTop: 12,
-    borderRadius: 14,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    backgroundColor: 'rgba(255,255,255,0.18)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.28)',
+  passTop: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  heroNote: {
-    color: '#FFFFFF',
-    fontSize: 13,
-    fontWeight: '500',
-  },
-  dotsRow: {
+  passPerson: {
     flexDirection: 'row',
-    gap: 6,
-    marginTop: 8,
+    alignItems: 'center',
+    gap: 12,
   },
-  dotActive: {
-    width: 24,
-    height: 7,
-    borderRadius: 9,
+  passName: {
+    fontFamily: FONT.sans,
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '600',
   },
-  dot: {
-    width: 7,
-    height: 7,
-    borderRadius: 9,
+  passDept: {
+    fontFamily: FONT.sans,
+    color: 'rgba(255,255,255,0.72)',
+    fontSize: 12.5,
+    marginTop: 2,
+  },
+  approvedBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 99,
+    backgroundColor: 'rgba(255,255,255,0.14)',
+  },
+  approvedText: {
+    fontFamily: FONT.sans,
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  passDivider: {
+    height: 1,
+    backgroundColor: 'rgba(255,255,255,0.16)',
+    marginVertical: 18,
+  },
+  passBottom: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-end',
+  },
+  passMetaLabel: {
+    fontFamily: FONT.sans,
+    color: 'rgba(255,255,255,0.68)',
+    fontSize: 12,
+  },
+  passTime: {
+    fontFamily: FONT.sans,
+    color: '#FFFFFF',
+    fontSize: 32,
+    fontWeight: '700',
+    letterSpacing: -1,
+    marginTop: 2,
+  },
+  passRoom: {
+    fontFamily: FONT.sans,
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: '600',
+    marginTop: 4,
+  },
+  floatingNote: {
+    borderRadius: 20,
+  },
+  noteRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  noteBar: {
+    width: 3,
+    height: 34,
+    borderRadius: 2,
+  },
+  noteTitle: {
+    fontFamily: FONT.sans,
+    fontSize: 14.5,
+    fontWeight: '600',
+  },
+  noteSub: {
+    fontFamily: FONT.sans,
+    fontSize: 12.5,
+    marginTop: 2,
+  },
+  copyBlock: {
+    marginTop: 32,
   },
   headline: {
-    fontSize: 32,
-    fontWeight: '800',
-    letterSpacing: -0.9,
-    lineHeight: 37,
-    marginTop: 16,
+    fontFamily: FONT.serif,
+    fontSize: 40,
+    lineHeight: 43,
+    letterSpacing: -0.6,
   },
-  subtitle: {
-    fontSize: 14.5,
-    lineHeight: 21,
-    marginTop: 10,
+  body: {
+    fontFamily: FONT.sans,
+    fontSize: 15,
+    lineHeight: 22,
+    marginTop: 12,
   },
   ctaGroup: {
     marginTop: 'auto',
     gap: 10,
-    paddingTop: 16,
+    paddingTop: 20,
   },
 });

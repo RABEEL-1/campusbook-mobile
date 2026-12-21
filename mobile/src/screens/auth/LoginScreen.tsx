@@ -13,6 +13,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { CoastalCanvas, GlassCard, GlassInput, PrimaryButton } from '../../components/GlassUI';
 import { useTheme } from '../../theme/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
+import { FONT } from '../../theme/tokens';
 
 const DEMO_ACCOUNTS = [
   { label: 'Student', email: 'ama.serwaa@student.edu', password: 'Password123!' },
@@ -42,7 +43,7 @@ export function LoginScreen({ navigation }: { navigation: any }) {
   const handleLogin = async () => {
     setError(null);
     if (!email.trim() || !password) {
-      setError('Please enter your email and password.');
+      setError('Enter your university email and password.');
       return;
     }
     setLoading(true);
@@ -72,18 +73,10 @@ export function LoginScreen({ navigation }: { navigation: any }) {
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >
-            <View
-              style={[
-                styles.badgeLogo,
-                { backgroundColor: palette.glassStrongBg, borderColor: palette.glassBorder },
-              ]}
-            >
-              <Ionicons name="calendar-outline" size={34} color={palette.cobalt} />
-            </View>
-
-            <Text style={[styles.title, { color: palette.ink }]}>Welcome back</Text>
+            <Text style={[styles.brandMark, { color: palette.accent }]}>CampusBook</Text>
+            <Text style={[styles.title, { color: palette.ink }]}>Sign in</Text>
             <Text style={[styles.subtitle, { color: palette.muted }]}>
-              Sign in with your university email
+              Use your university email to manage office hours.
             </Text>
 
             <View style={styles.form}>
@@ -116,8 +109,8 @@ export function LoginScreen({ navigation }: { navigation: any }) {
               <PrimaryButton label="Sign in" onPress={handleLogin} loading={loading} />
             </View>
 
-            <GlassCard style={styles.roleCard}>
-              <Text style={[styles.roleLabel, { color: palette.muted }]}>Quick fill demo account</Text>
+            <GlassCard style={styles.roleCard} innerStyle={{ padding: 12 }}>
+              <Text style={[styles.roleLabel, { color: palette.muted }]}>Demo accounts</Text>
               <View style={styles.segRow}>
                 {DEMO_ACCOUNTS.map((acc, idx) => {
                   const active = idx === selectedRoleIdx;
@@ -127,13 +120,13 @@ export function LoginScreen({ navigation }: { navigation: any }) {
                       onPress={() => selectDemo(idx)}
                       style={[
                         styles.segBtn,
-                        active && { backgroundColor: palette.chipActiveBg },
+                        active && { backgroundColor: palette.pillActiveBg },
                       ]}
                     >
                       <Text
                         style={[
                           styles.segText,
-                          { color: active ? palette.chipActiveText : palette.muted },
+                          { color: active ? palette.pillActiveText : palette.muted },
                         ]}
                       >
                         {acc.label}
@@ -149,17 +142,14 @@ export function LoginScreen({ navigation }: { navigation: any }) {
               style={styles.serverToggle}
               hitSlop={8}
             >
-              <Ionicons name="server-outline" size={14} color={palette.muted} />
+              <Ionicons name="server-outline" size={13} color={palette.muted} />
               <Text style={[styles.serverToggleText, { color: palette.muted }]}>
-                Backend: {apiBaseUrl}
+                {apiBaseUrl}
               </Text>
             </Pressable>
 
             {showServerBox && (
               <GlassCard style={styles.serverCard}>
-                <Text style={[styles.roleLabel, { color: palette.muted }]}>
-                  Spring Boot API URL (use your PC IP on a physical phone)
-                </Text>
                 <GlassInput
                   icon="globe-outline"
                   value={serverDraft}
@@ -178,11 +168,9 @@ export function LoginScreen({ navigation }: { navigation: any }) {
             )}
 
             <View style={styles.footerRow}>
-              <Text style={[styles.footerText, { color: palette.muted }]}>New here? </Text>
+              <Text style={[styles.footerText, { color: palette.muted }]}>New to CampusBook? </Text>
               <Pressable onPress={() => navigation.navigate('Register')} hitSlop={8}>
-                <Text style={[styles.footerLink, { color: palette.cobalt }]}>
-                  Create an account
-                </Text>
+                <Text style={[styles.footerLink, { color: palette.accent }]}>Create account</Text>
               </Pressable>
             </View>
           </ScrollView>
@@ -196,30 +184,27 @@ const styles = StyleSheet.create({
   scroll: {
     flexGrow: 1,
     paddingHorizontal: 22,
-    paddingTop: 48,
-    paddingBottom: 30,
-    alignItems: 'center',
+    paddingTop: 56,
+    paddingBottom: 28,
   },
-  badgeLogo: {
-    width: 76,
-    height: 76,
-    borderRadius: 24,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
+  brandMark: {
+    fontFamily: FONT.sans,
+    fontSize: 13.5,
+    fontWeight: '600',
   },
   title: {
-    fontSize: 30,
-    fontWeight: '800',
-    letterSpacing: -0.7,
-    marginTop: 20,
+    fontFamily: FONT.serif,
+    fontSize: 42,
+    letterSpacing: -0.6,
+    marginTop: 6,
   },
   subtitle: {
+    fontFamily: FONT.sans,
     fontSize: 15,
+    lineHeight: 22,
     marginTop: 6,
   },
   form: {
-    width: '100%',
     gap: 12,
     marginTop: 28,
   },
@@ -231,22 +216,22 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     backgroundColor: 'rgba(229, 72, 77, 0.12)',
     borderWidth: 1,
-    borderColor: 'rgba(229, 72, 77, 0.28)',
+    borderColor: 'rgba(229, 72, 77, 0.25)',
   },
   errorText: {
+    fontFamily: FONT.sans,
     flex: 1,
     color: '#E5484D',
     fontSize: 13,
     fontWeight: '500',
   },
   roleCard: {
-    width: '100%',
-    marginTop: 20,
-    borderRadius: 20,
+    marginTop: 24,
+    borderRadius: 18,
   },
   roleLabel: {
+    fontFamily: FONT.sans,
     fontSize: 12,
-    fontWeight: '500',
     marginBottom: 8,
   },
   segRow: {
@@ -255,38 +240,43 @@ const styles = StyleSheet.create({
   },
   segBtn: {
     flex: 1,
-    height: 38,
-    borderRadius: 12,
+    height: 36,
+    borderRadius: 11,
     alignItems: 'center',
     justifyContent: 'center',
   },
   segText: {
-    fontSize: 13.5,
+    fontFamily: FONT.sans,
+    fontSize: 13,
     fontWeight: '600',
   },
   serverToggle: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: 6,
-    marginTop: 16,
+    marginTop: 18,
   },
   serverToggleText: {
+    fontFamily: FONT.sans,
     fontSize: 12,
   },
   serverCard: {
-    width: '100%',
     marginTop: 10,
   },
   footerRow: {
     flexDirection: 'row',
+    justifyContent: 'center',
     marginTop: 'auto',
-    paddingTop: 24,
+    paddingTop: 28,
   },
   footerText: {
+    fontFamily: FONT.sans,
     fontSize: 14,
   },
   footerLink: {
+    fontFamily: FONT.sans,
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: '600',
   },
 });

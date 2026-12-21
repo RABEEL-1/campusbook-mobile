@@ -6,7 +6,14 @@ import { api } from '../../api/client';
 import { AuditLogDto } from '../../api/types';
 import { CoastalCanvas, GlassCard } from '../../components/GlassUI';
 import { useTheme } from '../../theme/ThemeContext';
+import { FONT } from '../../theme/tokens';
 import { formatRelativeTime } from '../../utils/date';
+
+function humanizeDetails(action: string, details: string): string {
+  if (action === 'auth.login') return 'Signed in to CampusBook';
+  if (action === 'auth.registered') return 'Created a new account';
+  return details.replace(/0:0:0:0:0:0:0:1|127\.0\.0\.1/g, 'local session');
+}
 
 export function AdminAuditScreen() {
   const { palette } = useTheme();
@@ -34,10 +41,7 @@ export function AdminAuditScreen() {
   return (
     <CoastalCanvas>
       <SafeAreaView style={styles.safe} edges={['top']}>
-        <Text style={[styles.title, { color: palette.ink }]}>Audit trail</Text>
-        <Text style={[styles.sub, { color: palette.muted }]}>
-          Every sign-in, booking decision, and admin policy change
-        </Text>
+        <Text style={[styles.title, { color: palette.ink }]}>Activity log</Text>
 
         <FlatList
           data={logs}
@@ -46,17 +50,16 @@ export function AdminAuditScreen() {
           showsVerticalScrollIndicator={false}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} />}
           renderItem={({ item }) => (
-            <GlassCard style={styles.card}>
+            <GlassCard style={styles.card} strong>
               <View style={styles.head}>
-                <Text style={[styles.action, { color: palette.cobalt }]}>{item.action}</Text>
+                <Text style={[styles.actor, { color: palette.ink }]}>{item.actorName}</Text>
                 <Text style={[styles.time, { color: palette.muted }]}>
                   {formatRelativeTime(item.createdAt)}
                 </Text>
               </View>
-              <Text style={[styles.actor, { color: palette.ink }]}>
-                {item.actorName} ({item.actorRole})
+              <Text style={[styles.details, { color: palette.muted }]}>
+                {humanizeDetails(item.action, item.details)}
               </Text>
-              <Text style={[styles.details, { color: palette.inkSecondary }]}>{item.details}</Text>
             </GlassCard>
           )}
         />
@@ -68,18 +71,14 @@ export function AdminAuditScreen() {
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
-    paddingHorizontal: 18,
-    paddingTop: 10,
+    paddingHorizontal: 20,
+    paddingTop: 12,
   },
   title: {
-    fontSize: 28,
-    fontWeight: '800',
-    letterSpacing: -0.6,
-  },
-  sub: {
-    fontSize: 13.5,
-    marginTop: 2,
-    marginBottom: 12,
+    fontFamily: FONT.serif,
+    fontSize: 34,
+    letterSpacing: -0.5,
+    marginBottom: 14,
   },
   list: {
     gap: 10,
@@ -93,20 +92,18 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: 4,
   },
-  action: {
-    fontSize: 12.5,
-    fontWeight: '700',
-  },
-  time: {
-    fontSize: 11.5,
-  },
   actor: {
-    fontSize: 14,
+    fontFamily: FONT.sans,
+    fontSize: 14.5,
     fontWeight: '600',
   },
+  time: {
+    fontFamily: FONT.sans,
+    fontSize: 11.5,
+  },
   details: {
+    fontFamily: FONT.sans,
     fontSize: 13,
-    marginTop: 3,
     lineHeight: 18,
   },
 });

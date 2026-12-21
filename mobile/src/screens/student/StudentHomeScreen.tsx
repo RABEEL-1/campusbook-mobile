@@ -24,6 +24,7 @@ import {
 } from '../../components/GlassUI';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../theme/ThemeContext';
+import { FONT } from '../../theme/tokens';
 import { formatShortDate, formatTimeHM } from '../../utils/date';
 
 export function StudentHomeScreen({ navigation }: { navigation: any }) {
@@ -38,7 +39,7 @@ export function StudentHomeScreen({ navigation }: { navigation: any }) {
       const res = await api.studentDashboard();
       setData(res);
     } catch {
-      // handled on pull-to-refresh
+      // handled silently
     } finally {
       setRefreshing(false);
     }
@@ -52,6 +53,7 @@ export function StudentHomeScreen({ navigation }: { navigation: any }) {
 
   const firstName = user?.fullName?.split(' ')[0] || 'Student';
   const next = data?.nextAppointment ?? null;
+  const upcomingList = data?.upcomingAppointments ?? [];
 
   return (
     <CoastalCanvas>
@@ -61,10 +63,13 @@ export function StudentHomeScreen({ navigation }: { navigation: any }) {
           showsVerticalScrollIndicator={false}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} />}
         >
+          {/* Editorial top bar: Instrument Serif greeting + quiet glass icons */}
           <View style={styles.header}>
-            <View>
-              <Text style={[styles.greetingSub, { color: palette.muted }]}>Welcome back</Text>
-              <Text style={[styles.greeting, { color: palette.ink }]}>Hi, {firstName}</Text>
+            <View style={styles.userRow}>
+              <AvatarBadge name={user?.fullName || 'Student'} size={40} round />
+              <Text style={[styles.greeting, { color: palette.ink }]}>
+                {isDark ? `Evening, ${firstName}` : `Hello, ${firstName}`}
+              </Text>
             </View>
             <View style={styles.headerActions}>
               <IconGlassButton
@@ -73,156 +78,165 @@ export function StudentHomeScreen({ navigation }: { navigation: any }) {
               />
               <IconGlassButton
                 icon="notifications-outline"
-                badgeCount={data?.unreadNotifications ?? 0}
+                badgeDot={(data?.unreadNotifications ?? 0) > 0}
                 onPress={() => navigation.navigate('Notifications')}
               />
             </View>
           </View>
 
+          {/* ONE bold hero element: Boarding-pass / Apple Wallet ticket */}
           {next ? (
             <HeroGlassCard>
-              <View style={styles.heroTop}>
-                <Text style={styles.heroLabel}>Next appointment</Text>
-                <View style={styles.heroPill}>
-                  <Text style={styles.heroPillText}>{next.status}</Text>
+              <View style={styles.ticketTop}>
+                <View style={styles.ticketPerson}>
+                  <AvatarBadge name={next.lecturerName} size={42} ring />
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.ticketName} numberOfLines={1}>
+                      {next.lecturerName}
+                    </Text>
+                    <Text style={styles.ticketDept} numberOfLines={1}>
+                      {next.lecturerDepartment}
+                    </Text>
+                  </View>
                 </View>
+                <StatusPill status={next.status} onDark />
               </View>
-              <View style={styles.heroLecturerRow}>
-                <AvatarBadge name={next.lecturerName} size={46} />
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.heroName}>{next.lecturerName}</Text>
-                  <Text style={styles.heroDept}>
-                    {next.lecturerDepartment} · {next.lecturerOffice}
+
+              <View style={styles.ticketRule} />
+
+              <View style={styles.ticketBottom}>
+                <View>
+                  <Text style={styles.ticketDate}>{formatShortDate(next.date)}</Text>
+                  <Text style={styles.ticketTime}>
+                    {formatTimeHM(next.startTime)}
+                    <Text style={styles.ticketTimeEnd}> to {formatTimeHM(next.endTime)}</Text>
                   </Text>
                 </View>
-              </View>
-              <View style={styles.whenBox}>
-                <View style={styles.whenItem}>
-                  <Ionicons name="calendar-outline" size={15} color="#FFFFFF" />
-                  <Text style={styles.whenText}>{formatShortDate(next.date)}</Text>
-                </View>
-                <View style={styles.whenItem}>
-                  <Ionicons name="time-outline" size={15} color="#FFFFFF" />
-                  <Text style={styles.whenText}>
-                    {formatTimeHM(next.startTime)} – {formatTimeHM(next.endTime)}
+                <View style={{ alignItems: 'flex-end', maxWidth: 145 }}>
+                  <Text style={styles.ticketDate}>Room</Text>
+                  <Text style={styles.ticketRoom} numberOfLines={1}>
+                    {next.lecturerOffice.split(',')[0]}
                   </Text>
                 </View>
               </View>
             </HeroGlassCard>
           ) : (
             <HeroGlassCard>
-              <Text style={styles.heroLabel}>No upcoming appointments</Text>
-              <Text style={[styles.heroName, { marginTop: 6 }]}>Ready to book office hours?</Text>
-              <Text style={[styles.heroDept, { marginTop: 4 }]}>
-                Browse lecturers by department and reserve a free slot in seconds.
+              <Text style={styles.ticketName}>No upcoming office hours</Text>
+              <Text style={[styles.ticketDept, { marginTop: 6 }]}>
+                Pick a free slot from your department lecturers and reserve it in seconds.
               </Text>
               <PrimaryButton
-                label="Find a lecturer"
+                label="Browse lecturers"
                 variant="glass"
                 onPress={() => navigation.navigate('Lecturers')}
-                style={{ marginTop: 14 }}
+                style={{ marginTop: 16, height: 44 }}
               />
             </HeroGlassCard>
           )}
 
-          <View style={styles.bentoGrid}>
-            <GlassCard style={styles.bentoTile}>
-              <View style={[styles.tileIcon, { backgroundColor: palette.status.APPROVED.bg }]}>
-                <Ionicons name="checkmark-circle-outline" size={18} color={palette.status.APPROVED.text} />
-              </View>
-              <Text style={[styles.tileNum, { color: palette.ink }]}>{data?.approvedCount ?? 0}</Text>
-              <Text style={[styles.tileLabel, { color: palette.muted }]}>Approved</Text>
-            </GlassCard>
-
-            <GlassCard style={styles.bentoTile}>
-              <View style={[styles.tileIcon, { backgroundColor: palette.status.PENDING.bg }]}>
-                <Ionicons name="hourglass-outline" size={18} color={palette.status.PENDING.text} />
-              </View>
-              <Text style={[styles.tileNum, { color: palette.ink }]}>{data?.pendingCount ?? 0}</Text>
-              <Text style={[styles.tileLabel, { color: palette.muted }]}>Pending</Text>
-            </GlassCard>
-
-            <GlassCard style={styles.bentoTile}>
-              <View style={[styles.tileIcon, { backgroundColor: palette.status.COMPLETED.bg }]}>
-                <Ionicons name="ribbon-outline" size={18} color={palette.status.COMPLETED.text} />
-              </View>
-              <Text style={[styles.tileNum, { color: palette.ink }]}>{data?.completedCount ?? 0}</Text>
-              <Text style={[styles.tileLabel, { color: palette.muted }]}>Completed</Text>
-            </GlassCard>
-
-            <GlassCard style={styles.bentoTile}>
-              <View style={[styles.tileIcon, { backgroundColor: 'rgba(122, 107, 255, 0.16)' }]}>
-                <Ionicons name="school-outline" size={18} color={palette.violet} />
-              </View>
-              <Text style={[styles.tileNum, { color: palette.ink }]}>
-                {data?.featuredLecturers.length ?? 0}
+          {/* Borderless Hairline Metric Strip (replaces generic icon-stat boxes) */}
+          <GlassCard style={styles.stripCard} innerStyle={styles.stripInner}>
+            <View style={styles.stripCol}>
+              <Text style={[styles.stripNum, { color: palette.ink }]}>
+                {data?.approvedCount ?? 0}
               </Text>
-              <Text style={[styles.tileLabel, { color: palette.muted }]}>Lecturers</Text>
-            </GlassCard>
-          </View>
+              <Text style={[styles.stripLabel, { color: palette.muted }]}>Approved</Text>
+            </View>
+            <View style={[styles.stripDivider, { backgroundColor: palette.hairline }]} />
+            <View style={styles.stripCol}>
+              <Text style={[styles.stripNum, { color: palette.ink }]}>
+                {data?.pendingCount ?? 0}
+              </Text>
+              <Text style={[styles.stripLabel, { color: palette.muted }]}>Pending</Text>
+            </View>
+            <View style={[styles.stripDivider, { backgroundColor: palette.hairline }]} />
+            <View style={styles.stripCol}>
+              <Text style={[styles.stripNum, { color: palette.ink }]}>
+                {data?.completedCount ?? 0}
+              </Text>
+              <Text style={[styles.stripLabel, { color: palette.muted }]}>Completed</Text>
+            </View>
+          </GlassCard>
 
+          {/* Horizontal Lecturer Portraits (no card clutter) */}
           <SectionHeader
-            title="Available lecturers"
+            title="Lecturers"
             actionLabel="See all"
             onAction={() => navigation.navigate('Lecturers')}
           />
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.lecScroll}
+          >
+            {(data?.featuredLecturers ?? []).slice(0, 5).map((lec) => {
+              const shortName = lec.fullName.split(' ').slice(0, 2).join(' ');
+              return (
+                <Pressable
+                  key={lec.id}
+                  onPress={() => navigation.navigate('LecturerBooking', { lecturer: lec })}
+                  style={styles.lecItem}
+                >
+                  <AvatarBadge name={lec.fullName} size={54} round />
+                  <Text style={[styles.lecName, { color: palette.ink }]} numberOfLines={1}>
+                    {shortName}
+                  </Text>
+                  <Text style={[styles.lecSlots, { color: palette.muted }]}>
+                    {lec.openSlotCount} open
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
 
-          <View style={{ gap: 10 }}>
-            {(data?.featuredLecturers ?? []).slice(0, 4).map((lec) => (
-              <Pressable
-                key={lec.id}
-                onPress={() => navigation.navigate('LecturerBooking', { lecturer: lec })}
-              >
-                <GlassCard style={styles.lecCard}>
-                  <View style={styles.lecRow}>
-                    <AvatarBadge name={lec.fullName} size={46} />
-                    <View style={{ flex: 1 }}>
-                      <Text style={[styles.lecName, { color: palette.ink }]}>{lec.fullName}</Text>
-                      <Text style={[styles.lecDept, { color: palette.muted }]}>
-                        {lec.department} · {lec.office}
-                      </Text>
-                    </View>
-                    <View style={[styles.slotCountPill, { backgroundColor: palette.status.APPROVED.bg }]}>
-                      <Text style={[styles.slotCountText, { color: palette.status.APPROVED.text }]}>
-                        {lec.openSlotCount} open
-                      </Text>
-                    </View>
-                  </View>
-                </GlassCard>
-              </Pressable>
-            ))}
-          </View>
-
-          {(data?.upcomingAppointments.length ?? 0) > 1 && (
+          {/* Unified Hairline Glass Sheet for Upcoming Schedule (Things 3 / Apple Calendar style) */}
+          {upcomingList.length > 0 && (
             <>
               <SectionHeader
-                title="Upcoming schedule"
-                actionLabel="My bookings"
+                title="Schedule"
+                actionLabel="View all"
                 onAction={() => navigation.navigate('Bookings')}
               />
-              <View style={{ gap: 10 }}>
-                {data!.upcomingAppointments.slice(0, 3).map((appt) => (
-                  <GlassCard key={appt.id} style={styles.lecCard}>
-                    <View style={styles.lecRow}>
-                      <View style={styles.timeCol}>
-                        <Text style={[styles.timeText, { color: palette.ink }]}>
-                          {formatTimeHM(appt.startTime)}
-                        </Text>
-                        <Text style={[styles.dateMini, { color: palette.muted }]}>
-                          {formatShortDate(appt.date)}
-                        </Text>
-                      </View>
-                      <View style={[styles.vr, { backgroundColor: palette.line }]} />
-                      <View style={{ flex: 1, gap: 4 }}>
-                        <Text style={[styles.lecName, { color: palette.ink }]}>
-                          {appt.lecturerName}
-                        </Text>
-                        <StatusPill status={appt.status} />
-                      </View>
+              <GlassCard style={styles.sheetCard} innerStyle={{ padding: 0 }}>
+                {upcomingList.slice(0, 3).map((appt, idx) => (
+                  <Pressable
+                    key={appt.id}
+                    onPress={() => navigation.navigate('Bookings')}
+                    style={[
+                      styles.agendaRow,
+                      idx < Math.min(upcomingList.length, 3) - 1 && {
+                        borderBottomWidth: 1,
+                        borderBottomColor: palette.hairline,
+                      },
+                    ]}
+                  >
+                    <View
+                      style={[
+                        styles.agendaBar,
+                        { backgroundColor: palette.status[appt.status].dot },
+                      ]}
+                    />
+                    <View style={styles.agendaTimeCol}>
+                      <Text style={[styles.agendaTime, { color: palette.ink }]}>
+                        {formatTimeHM(appt.startTime)}
+                      </Text>
+                      <Text style={[styles.agendaDay, { color: palette.muted }]}>
+                        {formatShortDate(appt.date).split(' ').slice(0, 2).join(' ')}
+                      </Text>
                     </View>
-                  </GlassCard>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.agendaTitle, { color: palette.ink }]} numberOfLines={1}>
+                        {appt.lecturerName}
+                      </Text>
+                      <Text style={[styles.agendaSub, { color: palette.muted }]} numberOfLines={1}>
+                        {appt.reason}
+                      </Text>
+                    </View>
+                    <Ionicons name="chevron-forward" size={16} color={palette.muted} />
+                  </Pressable>
                 ))}
-              </View>
+              </GlassCard>
             </>
           )}
         </ScrollView>
@@ -233,152 +247,174 @@ export function StudentHomeScreen({ navigation }: { navigation: any }) {
 
 const styles = StyleSheet.create({
   scroll: {
-    paddingHorizontal: 18,
-    paddingTop: 10,
-    paddingBottom: 124,
-    gap: 14,
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    paddingBottom: 118,
+    gap: 16,
   },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  greetingSub: {
-    fontSize: 13,
+  userRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
   },
   greeting: {
-    fontSize: 28,
-    fontWeight: '800',
-    letterSpacing: -0.6,
+    fontFamily: FONT.serif,
+    fontSize: 30,
+    letterSpacing: -0.4,
   },
   headerActions: {
     flexDirection: 'row',
     gap: 8,
   },
-  heroTop: {
+  ticketTop: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 10,
   },
-  heroLabel: {
-    color: 'rgba(255,255,255,0.84)',
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  heroPill: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 99,
-    backgroundColor: 'rgba(255,255,255,0.22)',
-  },
-  heroPillText: {
-    color: '#FFFFFF',
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  heroLecturerRow: {
+  ticketPerson: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    marginTop: 14,
+    flex: 1,
   },
-  heroName: {
+  ticketName: {
+    fontFamily: FONT.sans,
     color: '#FFFFFF',
-    fontSize: 18,
-    fontWeight: '700',
+    fontSize: 16.5,
+    fontWeight: '600',
   },
-  heroDept: {
-    color: 'rgba(255,255,255,0.82)',
+  ticketDept: {
+    fontFamily: FONT.sans,
+    color: 'rgba(255,255,255,0.72)',
     fontSize: 13,
     marginTop: 2,
   },
-  whenBox: {
-    marginTop: 14,
-    borderRadius: 16,
-    paddingVertical: 11,
-    paddingHorizontal: 14,
+  ticketRule: {
+    height: 1,
     backgroundColor: 'rgba(255,255,255,0.16)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.26)',
+    marginVertical: 16,
+  },
+  ticketBottom: {
     flexDirection: 'row',
     justifyContent: 'space-between',
+    alignItems: 'flex-end',
   },
-  whenItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
+  ticketDate: {
+    fontFamily: FONT.sans,
+    color: 'rgba(255,255,255,0.68)',
+    fontSize: 12,
   },
-  whenText: {
+  ticketTime: {
+    fontFamily: FONT.sans,
     color: '#FFFFFF',
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  bentoGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 12,
-  },
-  bentoTile: {
-    width: '48%',
-    flexGrow: 1,
-    borderRadius: 22,
-  },
-  tileIcon: {
-    width: 34,
-    height: 34,
-    borderRadius: 11,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 12,
-  },
-  tileNum: {
-    fontSize: 26,
-    fontWeight: '800',
-    letterSpacing: -0.6,
-  },
-  tileLabel: {
-    fontSize: 12.5,
+    fontSize: 28,
+    fontWeight: '700',
+    letterSpacing: -0.9,
     marginTop: 2,
   },
-  lecCard: {
-    borderRadius: 22,
+  ticketTimeEnd: {
+    fontFamily: FONT.sans,
+    color: 'rgba(255,255,255,0.70)',
+    fontSize: 15,
+    fontWeight: '400',
   },
-  lecRow: {
+  ticketRoom: {
+    fontFamily: FONT.sans,
+    color: '#FFFFFF',
+    fontSize: 14.5,
+    fontWeight: '600',
+    marginTop: 3,
+  },
+  stripCard: {
+    borderRadius: 20,
+  },
+  stripInner: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    paddingVertical: 14,
+    paddingHorizontal: 8,
+  },
+  stripCol: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  stripDivider: {
+    width: 1,
+    height: 28,
+  },
+  stripNum: {
+    fontFamily: FONT.sans,
+    fontSize: 22,
+    fontWeight: '700',
+    letterSpacing: -0.5,
+  },
+  stripLabel: {
+    fontFamily: FONT.sans,
+    fontSize: 12,
+    marginTop: 2,
+  },
+  lecScroll: {
+    gap: 16,
+    paddingRight: 8,
+  },
+  lecItem: {
+    width: 74,
+    alignItems: 'center',
   },
   lecName: {
-    fontSize: 15.5,
+    fontFamily: FONT.sans,
+    fontSize: 12.5,
+    fontWeight: '600',
+    marginTop: 8,
+    textAlign: 'center',
+  },
+  lecSlots: {
+    fontFamily: FONT.sans,
+    fontSize: 11.5,
+    marginTop: 2,
+  },
+  sheetCard: {
+    borderRadius: 22,
+  },
+  agendaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    gap: 12,
+  },
+  agendaBar: {
+    width: 3,
+    height: 34,
+    borderRadius: 2,
+  },
+  agendaTimeCol: {
+    width: 56,
+  },
+  agendaTime: {
+    fontFamily: FONT.sans,
+    fontSize: 14.5,
     fontWeight: '700',
   },
-  lecDept: {
+  agendaDay: {
+    fontFamily: FONT.sans,
+    fontSize: 11.5,
+    marginTop: 1,
+  },
+  agendaTitle: {
+    fontFamily: FONT.sans,
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  agendaSub: {
+    fontFamily: FONT.sans,
     fontSize: 12.5,
     marginTop: 2,
-  },
-  slotCountPill: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 99,
-  },
-  slotCountText: {
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  timeCol: {
-    width: 68,
-    alignItems: 'center',
-  },
-  timeText: {
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  dateMini: {
-    fontSize: 11,
-    marginTop: 2,
-  },
-  vr: {
-    width: 1,
-    alignSelf: 'stretch',
   },
 });

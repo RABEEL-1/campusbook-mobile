@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { api } from '../../api/client';
 import { AppointmentDto, LecturerDto, SlotDto } from '../../api/types';
@@ -18,12 +19,13 @@ import {
   CoastalCanvas,
   GlassCard,
   GlassInput,
-  HeroGlassCard,
   IconGlassButton,
   PrimaryButton,
   SectionHeader,
+  StatusPill,
 } from '../../components/GlassUI';
 import { useTheme } from '../../theme/ThemeContext';
+import { FONT } from '../../theme/tokens';
 import { formatShortDate, formatTimeHM, formatWeekdayDay } from '../../utils/date';
 
 export function LecturerBookingScreen({ route, navigation }: { route: any; navigation: any }) {
@@ -48,6 +50,7 @@ export function LecturerBookingScreen({ route, navigation }: { route: any; navig
         setSlots(res);
         if (res.length > 0) {
           setSelectedDate(res[0].date);
+          setSelectedSlot(res[0]);
         }
       })
       .catch((err: any) => {
@@ -81,16 +84,13 @@ export function LecturerBookingScreen({ route, navigation }: { route: any; navig
   const handleBook = async () => {
     setError(null);
     if (!selectedSlot) {
-      setError('Please pick a time slot first.');
+      setError('Select a time slot first.');
       return;
     }
-    if (reason.trim().length < 5) {
-      setError('Please enter a brief topic (at least 5 characters) for your appointment.');
-      return;
-    }
+    const topic = reason.trim() || 'Academic consultation and coursework discussion';
     setSubmitting(true);
     try {
-      const appt = await api.bookAppointment(selectedSlot.id, reason.trim());
+      const appt = await api.bookAppointment(selectedSlot.id, topic);
       setBookedAppt(appt);
     } catch (err: any) {
       setError(err?.message || 'Could not book this slot.');
@@ -104,29 +104,64 @@ export function LecturerBookingScreen({ route, navigation }: { route: any; navig
       <CoastalCanvas>
         <SafeAreaView style={styles.confirmSafe}>
           <View style={styles.confirmWrap}>
-            <View style={[styles.checkCircle, { backgroundColor: palette.status.APPROVED.bg }]}>
-              <Ionicons name="checkmark" size={40} color={palette.status.APPROVED.text} />
+            <View style={styles.orbRingOuter}>
+              <GlassCard style={styles.orbRingGlass} innerStyle={styles.orbRingInner}>
+                <LinearGradient colors={['#2B5CFF', '#1842D6']} style={styles.orbCheckCircle}>
+                  <Ionicons name="checkmark" size={40} color="#FFFFFF" />
+                </LinearGradient>
+              </GlassCard>
             </View>
+
             <Text style={[styles.confirmTitle, { color: palette.ink }]}>Request sent</Text>
             <Text style={[styles.confirmSub, { color: palette.muted }]}>
-              {bookedAppt.lecturerName} has been notified and will confirm your slot shortly.
+              {bookedAppt.lecturerName} will review your request and send a confirmation.
             </Text>
 
-            <HeroGlassCard style={{ width: '100%', marginTop: 22 }}>
-              <Text style={{ color: 'rgba(255,255,255,0.82)', fontSize: 13 }}>
-                Pending approval
-              </Text>
-              <Text style={{ color: '#FFFFFF', fontSize: 20, fontWeight: '700', marginTop: 4 }}>
-                {formatShortDate(bookedAppt.date)} · {formatTimeHM(bookedAppt.startTime)}
-              </Text>
-              <Text style={{ color: 'rgba(255,255,255,0.86)', fontSize: 13.5, marginTop: 6 }}>
-                {bookedAppt.lecturerName} · {bookedAppt.lecturerOffice}
-              </Text>
-            </HeroGlassCard>
+            <GlassCard style={styles.summaryCard} innerStyle={{ padding: 0 }} strong>
+              <View style={styles.summaryHead}>
+                <AvatarBadge name={bookedAppt.lecturerName} size={42} />
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.lecName, { color: palette.ink }]}>
+                    {bookedAppt.lecturerName}
+                  </Text>
+                  <Text style={[styles.lecDept, { color: palette.muted }]}>
+                    {bookedAppt.lecturerDepartment}
+                  </Text>
+                </View>
+                <StatusPill status={bookedAppt.status} />
+              </View>
+              <View style={[styles.divider, { backgroundColor: palette.hairline }]} />
+              <View style={styles.summaryGrid}>
+                <View style={styles.summaryCell}>
+                  <Text style={[styles.summaryLabel, { color: palette.muted }]}>Date</Text>
+                  <Text style={[styles.summaryVal, { color: palette.ink }]}>
+                    {formatShortDate(bookedAppt.date)}
+                  </Text>
+                </View>
+                <View style={styles.summaryCell}>
+                  <Text style={[styles.summaryLabel, { color: palette.muted }]}>Time</Text>
+                  <Text style={[styles.summaryVal, { color: palette.ink }]}>
+                    {formatTimeHM(bookedAppt.startTime)} to {formatTimeHM(bookedAppt.endTime)}
+                  </Text>
+                </View>
+                <View style={styles.summaryCell}>
+                  <Text style={[styles.summaryLabel, { color: palette.muted }]}>Office</Text>
+                  <Text style={[styles.summaryVal, { color: palette.ink }]} numberOfLines={1}>
+                    {bookedAppt.lecturerOffice}
+                  </Text>
+                </View>
+                <View style={styles.summaryCell}>
+                  <Text style={[styles.summaryLabel, { color: palette.muted }]}>Topic</Text>
+                  <Text style={[styles.summaryVal, { color: palette.ink }]} numberOfLines={1}>
+                    {bookedAppt.reason}
+                  </Text>
+                </View>
+              </View>
+            </GlassCard>
 
-            <View style={{ width: '100%', gap: 10, marginTop: 24 }}>
+            <View style={{ width: '100%', gap: 10, marginTop: 'auto', paddingTop: 20 }}>
               <PrimaryButton
-                label="View my bookings"
+                label="View bookings"
                 onPress={() => navigation.navigate('StudentTabs', { screen: 'Bookings' })}
               />
               <PrimaryButton
@@ -155,32 +190,29 @@ export function LecturerBookingScreen({ route, navigation }: { route: any; navig
           >
             <View style={styles.topRow}>
               <IconGlassButton icon="chevron-back" onPress={() => navigation.goBack()} />
-              <Text style={[styles.navTitle, { color: palette.ink }]}>Book appointment</Text>
-              <View style={{ width: 42 }} />
+              <Text style={[styles.navTitle, { color: palette.ink }]}>Book office hours</Text>
+              <View style={{ width: 40 }} />
             </View>
 
-            <GlassCard strong>
-              <View style={styles.lecRow}>
-                <AvatarBadge name={lecturer.fullName} size={52} />
-                <View style={{ flex: 1 }}>
-                  <Text style={[styles.lecName, { color: palette.ink }]}>{lecturer.fullName}</Text>
-                  <Text style={[styles.lecDept, { color: palette.cobalt }]}>
-                    {lecturer.department}
-                  </Text>
-                  <Text style={[styles.lecOffice, { color: palette.muted }]}>
-                    {lecturer.office}
-                  </Text>
-                </View>
-              </View>
-            </GlassCard>
+            {/* Clean centered editorial lecturer header */}
+            <View style={styles.profileHead}>
+              <AvatarBadge name={lecturer.fullName} size={64} round />
+              <Text style={[styles.profileName, { color: palette.ink }]}>{lecturer.fullName}</Text>
+              <Text style={[styles.profileMeta, { color: palette.muted }]}>
+                {lecturer.department}
+              </Text>
+              <Text style={[styles.profileOffice, { color: palette.muted }]}>
+                {lecturer.office}
+              </Text>
+            </View>
 
-            <SectionHeader title="Choose a day" />
+            <SectionHeader title="Day" rightText={`${uniqueDates.length} available`} />
             {loadingSlots ? (
-              <ActivityIndicator color={palette.cobalt} style={{ marginVertical: 24 }} />
+              <ActivityIndicator color={palette.accent} style={{ marginVertical: 24 }} />
             ) : uniqueDates.length === 0 ? (
               <GlassCard>
                 <Text style={[styles.emptyText, { color: palette.muted }]}>
-                  No open future slots available for this lecturer right now.
+                  No open future slots available right now.
                 </Text>
               </GlassCard>
             ) : (
@@ -198,31 +230,41 @@ export function LecturerBookingScreen({ route, navigation }: { route: any; navig
                         key={d}
                         onPress={() => {
                           setSelectedDate(d);
-                          setSelectedSlot(null);
+                          const firstOnDay = slots.find((s) => s.date === d) ?? null;
+                          setSelectedSlot(firstOnDay);
                         }}
                         style={[
                           styles.datePill,
                           {
-                            backgroundColor: active ? palette.cobalt : palette.glassBg,
-                            borderColor: active ? palette.cobalt : palette.glassBorder,
+                            backgroundColor: active ? palette.pillActiveBg : palette.surface,
+                            borderColor: active ? palette.pillActiveBg : palette.surfaceBorder,
                           },
                         ]}
                       >
                         <Text
                           style={[
                             styles.dateWeekday,
-                            { color: active ? 'rgba(255,255,255,0.85)' : palette.muted },
+                            { color: active ? palette.pillActiveText : palette.muted },
                           ]}
                         >
                           {weekday}
                         </Text>
-                        <Text style={[styles.dateNum, { color: active ? '#FFFFFF' : palette.ink }]}>
+                        <Text
+                          style={[
+                            styles.dateNum,
+                            { color: active ? palette.pillActiveText : palette.ink },
+                          ]}
+                        >
                           {dayNum}
                         </Text>
                         <View
                           style={[
                             styles.dateDot,
-                            { backgroundColor: active ? '#FFFFFF' : palette.mint },
+                            {
+                              backgroundColor: active
+                                ? palette.pillActiveText
+                                : palette.status.APPROVED.dot,
+                            },
                           ]}
                         />
                       </Pressable>
@@ -230,7 +272,7 @@ export function LecturerBookingScreen({ route, navigation }: { route: any; navig
                   })}
                 </ScrollView>
 
-                <SectionHeader title="Available times" />
+                <SectionHeader title="Time" rightText={`${slotsForDate.length} open`} />
                 <View style={styles.slotsGrid}>
                   {slotsForDate.map((slot) => {
                     const active = selectedSlot?.id === slot.id;
@@ -241,38 +283,29 @@ export function LecturerBookingScreen({ route, navigation }: { route: any; navig
                         style={[
                           styles.slotBtn,
                           {
-                            backgroundColor: active ? palette.chipActiveBg : palette.glassBg,
-                            borderColor: active ? palette.chipActiveBg : palette.glassBorder,
+                            backgroundColor: active ? palette.accent : palette.surface,
+                            borderColor: active ? palette.accent : palette.surfaceBorder,
                           },
                         ]}
                       >
                         <Text
                           style={[
                             styles.slotBtnText,
-                            { color: active ? palette.chipActiveText : palette.ink },
+                            { color: active ? '#FFFFFF' : palette.ink },
                           ]}
                         >
                           {formatTimeHM(slot.startTime)}
-                        </Text>
-                        <Text
-                          style={[
-                            styles.slotDur,
-                            { color: active ? palette.chipActiveText : palette.muted },
-                          ]}
-                        >
-                          {slot.durationMinutes}m
                         </Text>
                       </Pressable>
                     );
                   })}
                 </View>
 
-                <SectionHeader title="What would you like to discuss?" />
+                <SectionHeader title="Topic" rightText="Optional" />
                 <GlassInput
-                  placeholder="e.g. Reviewing chapter 3 methodology and database design..."
+                  placeholder="What would you like to discuss?"
                   value={reason}
                   onChangeText={setReason}
-                  multiline
                 />
               </>
             )}
@@ -283,21 +316,28 @@ export function LecturerBookingScreen({ route, navigation }: { route: any; navig
                 <Text style={styles.errorText}>{error}</Text>
               </View>
             )}
-
-            {uniqueDates.length > 0 && (
-              <PrimaryButton
-                label={
-                  selectedSlot
-                    ? `Request ${formatShortDate(selectedSlot.date)} at ${formatTimeHM(selectedSlot.startTime)}`
-                    : 'Select a time slot'
-                }
-                disabled={!selectedSlot}
-                loading={submitting}
-                onPress={handleBook}
-                style={{ marginTop: 8 }}
-              />
-            )}
           </ScrollView>
+
+          {selectedSlot && (
+            <View style={styles.sheetWrap}>
+              <GlassCard style={styles.sheetBar} innerStyle={styles.sheetInner} strong>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.sheetDate, { color: palette.muted }]}>
+                    {formatShortDate(selectedSlot.date)}
+                  </Text>
+                  <Text style={[styles.sheetTime, { color: palette.ink }]}>
+                    {formatTimeHM(selectedSlot.startTime)} to {formatTimeHM(selectedSlot.endTime)}
+                  </Text>
+                </View>
+                <PrimaryButton
+                  label="Confirm"
+                  onPress={handleBook}
+                  loading={submitting}
+                  style={{ width: 136, height: 46 }}
+                />
+              </GlassCard>
+            </View>
+          )}
         </KeyboardAvoidingView>
       </SafeAreaView>
     </CoastalCanvas>
@@ -306,59 +346,62 @@ export function LecturerBookingScreen({ route, navigation }: { route: any; navig
 
 const styles = StyleSheet.create({
   scroll: {
-    paddingHorizontal: 18,
+    paddingHorizontal: 20,
     paddingTop: 10,
-    paddingBottom: 42,
-    gap: 12,
+    paddingBottom: 120,
+    gap: 14,
   },
   topRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 4,
   },
   navTitle: {
-    fontSize: 17,
-    fontWeight: '700',
-  },
-  lecRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  lecName: {
-    fontSize: 17,
-    fontWeight: '700',
-  },
-  lecDept: {
-    fontSize: 13,
+    fontFamily: FONT.sans,
+    fontSize: 15.5,
     fontWeight: '600',
+  },
+  profileHead: {
+    alignItems: 'center',
+    paddingVertical: 6,
+  },
+  profileName: {
+    fontFamily: FONT.serif,
+    fontSize: 30,
+    letterSpacing: -0.4,
+    marginTop: 12,
+  },
+  profileMeta: {
+    fontFamily: FONT.sans,
+    fontSize: 14,
     marginTop: 2,
   },
-  lecOffice: {
+  profileOffice: {
+    fontFamily: FONT.sans,
     fontSize: 12.5,
     marginTop: 2,
   },
   datesRow: {
-    gap: 10,
-    paddingVertical: 2,
+    gap: 8,
   },
   datePill: {
-    width: 60,
-    height: 76,
-    borderRadius: 20,
+    width: 56,
+    height: 72,
+    borderRadius: 18,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 3,
   },
   dateWeekday: {
+    fontFamily: FONT.sans,
     fontSize: 11.5,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   dateNum: {
+    fontFamily: FONT.sans,
     fontSize: 19,
-    fontWeight: '800',
+    fontWeight: '700',
   },
   dateDot: {
     width: 5,
@@ -368,25 +411,23 @@ const styles = StyleSheet.create({
   slotsGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 10,
+    gap: 9,
   },
   slotBtn: {
-    width: '30.8%',
-    paddingVertical: 11,
-    borderRadius: 15,
+    width: '31%',
+    height: 44,
+    borderRadius: 14,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
   slotBtnText: {
+    fontFamily: FONT.sans,
     fontSize: 14.5,
-    fontWeight: '700',
-  },
-  slotDur: {
-    fontSize: 11,
-    marginTop: 1,
+    fontWeight: '600',
   },
   emptyText: {
+    fontFamily: FONT.sans,
     fontSize: 14,
     textAlign: 'center',
   },
@@ -401,36 +442,126 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(229, 72, 77, 0.28)',
   },
   errorText: {
+    fontFamily: FONT.sans,
     flex: 1,
     color: '#E5484D',
     fontSize: 13,
     fontWeight: '500',
   },
+  sheetWrap: {
+    position: 'absolute',
+    left: 16,
+    right: 16,
+    bottom: 18,
+  },
+  sheetBar: {
+    borderRadius: 26,
+  },
+  sheetInner: {
+    paddingVertical: 12,
+    paddingLeft: 18,
+    paddingRight: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  sheetDate: {
+    fontFamily: FONT.sans,
+    fontSize: 12,
+  },
+  sheetTime: {
+    fontFamily: FONT.sans,
+    fontSize: 15.5,
+    fontWeight: '700',
+    marginTop: 1,
+  },
   confirmSafe: {
     flex: 1,
-    justifyContent: 'center',
     paddingHorizontal: 22,
+    paddingTop: 52,
+    paddingBottom: 26,
   },
   confirmWrap: {
+    flex: 1,
     alignItems: 'center',
   },
-  checkCircle: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
+  orbRingOuter: {
+    width: 136,
+    height: 136,
+  },
+  orbRingGlass: {
+    width: 136,
+    height: 136,
+    borderRadius: 68,
+  },
+  orbRingInner: {
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 16,
+    padding: 0,
+  },
+  orbCheckCircle: {
+    width: 84,
+    height: 84,
+    borderRadius: 42,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   confirmTitle: {
-    fontSize: 28,
-    fontWeight: '800',
-    letterSpacing: -0.6,
+    fontFamily: FONT.serif,
+    fontSize: 36,
+    letterSpacing: -0.5,
+    marginTop: 22,
   },
   confirmSub: {
+    fontFamily: FONT.sans,
     fontSize: 14.5,
     textAlign: 'center',
     marginTop: 8,
-    lineHeight: 20,
+    lineHeight: 21,
+    maxWidth: 290,
+  },
+  summaryCard: {
+    width: '100%',
+    borderRadius: 24,
+    marginTop: 24,
+  },
+  summaryHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 16,
+  },
+  lecName: {
+    fontFamily: FONT.sans,
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  lecDept: {
+    fontFamily: FONT.sans,
+    fontSize: 13,
+    marginTop: 2,
+  },
+  divider: {
+    height: 1,
+  },
+  summaryGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    padding: 16,
+    gap: 12,
+  },
+  summaryCell: {
+    width: '46%',
+  },
+  summaryLabel: {
+    fontFamily: FONT.sans,
+    fontSize: 12,
+  },
+  summaryVal: {
+    fontFamily: FONT.sans,
+    fontSize: 14.5,
+    fontWeight: '600',
+    marginTop: 2,
   },
 });
